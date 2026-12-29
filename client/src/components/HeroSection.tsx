@@ -1,6 +1,6 @@
 /* GG Trading Hero Section
-   Design: generated monitor-wall hero (MNQ 5m candles, white MA arc, EMA ribbon,
-   trade boxes, DOM) in a cinematic violet nebula; see scripts/hero/gen.py. No bull. No crypto.
+   Design: flat, crisp 5m chart on true black, drawn as SVG (session boxes, session highs/lows,
+   NY open, retracement ladder); see scripts/hero/chart.py. No bull. No crypto. No nebula.
    Frosted glass panel left-aligned — 65% opacity, 20px blur, darker background.
    Copy uses Brandon's authentic teaching voice: FVG, EMA, ORB, micro contracts.
    "See Our Results" scrolls to #performance. */
@@ -10,8 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { TrendingUp, Zap, BarChart2 } from "lucide-react";
 
 // Served from client/public so it can't vanish with a third-party host again.
-// Regenerate with: python3 scripts/hero/gen.py client/public/gg_hero.webp 23
-const HERO_IMAGE = "/gg_hero.webp";
+// Regenerate with: python3 scripts/hero/chart.py client/public/gg_hero.svg 23
+const HERO_IMAGE = "/gg_hero.svg";
 
 const stats = [
   { label: "Win Rate",          value: "78.4%",         color: "text-[oklch(0.68_0.19_162)]" },
@@ -31,7 +31,7 @@ export default function HeroSection() {
 
       {/* ── Background image — full crisp quality ── */}
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        className="absolute inset-0 bg-black bg-cover bg-right bg-no-repeat"
         style={{ backgroundImage: `url(${HERO_IMAGE})` }}
       />
 
@@ -42,7 +42,7 @@ export default function HeroSection() {
         style={{
           background: [
             /* Overall dark veil — pushes image to background */
-            "linear-gradient(to bottom, oklch(0.04 0.04 265 / 52%) 0%, oklch(0.04 0.04 265 / 38%) 60%, oklch(0.04 0.04 265 / 72%) 100%)",
+            "linear-gradient(to bottom, oklch(0 0 0 / 30%) 0%, oklch(0 0 0 / 12%) 55%, oklch(0 0 0 / 60%) 100%)",
           ].join(", "),
           zIndex: 2,
         }}
@@ -51,7 +51,7 @@ export default function HeroSection() {
       <div
         className="absolute inset-0"
         style={{
-          background: "radial-gradient(ellipse 70% 100% at 0% 50%, oklch(0.04 0.05 265 / 60%) 0%, transparent 70%)",
+          background: "radial-gradient(ellipse 60% 100% at 0% 50%, oklch(0 0 0 / 70%) 0%, transparent 70%)",
           zIndex: 3,
         }}
       />
