@@ -1,18 +1,16 @@
 /* GG Trading Hero Section
-   Design: flat, crisp 5m chart on true black, drawn as SVG (session boxes, session highs/lows,
-   NY open, retracement ladder); see scripts/hero/chart.py. No bull. No crypto. No nebula.
+   Design: live-looking 5m chart on true black, drawn on a canvas (candles form tick by tick, session boxes
+   with their highs and lows); see client/src/lib/gg-hero.js. Simulated, not market data. No bull. No crypto.
    Frosted glass panel left-aligned — 65% opacity, 20px blur, darker background.
    Copy uses Brandon's authentic teaching voice: FVG, EMA, ORB, micro contracts.
    "See Our Results" scrolls to #performance. */
 
+import HeroCanvas from "@/components/HeroCanvas";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { visiblePlans } from "@shared/catalog";
 import { TrendingUp, Zap, BarChart2 } from "lucide-react";
 
-// Served from client/public so it can't vanish with a third-party host again.
-// Regenerate with: python3 scripts/hero/chart.py client/public/gg_hero.svg 23
-const HERO_IMAGE = "/gg_hero.svg";
 
 const stats = [
   { label: "Win Rate",          value: "78.4%",         color: "text-[oklch(0.68_0.19_162)]" },
@@ -30,11 +28,8 @@ export default function HeroSection() {
   return (
     <section className="relative w-full min-h-[88vh] sm:min-h-[92vh] flex items-center overflow-hidden">
 
-      {/* ── Background image — full crisp quality ── */}
-      <div
-        className="absolute inset-0 bg-black bg-cover bg-right bg-no-repeat"
-        style={{ backgroundImage: `url(${HERO_IMAGE})` }}
-      />
+      {/* ── Background: animated chart ── */}
+      <HeroCanvas />
 
       {/* Dark atmospheric overlay — dims the image without muddying it.
           Radial vignette darkens edges, left gradient creates contrast zone for text panel */}
