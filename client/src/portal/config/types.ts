@@ -73,6 +73,8 @@ export interface PortalData {
   onAuthChange(cb: (event: AuthEvent, session: PortalSession | null) => void): () => void;
   profile(userId: string): Promise<Profile | null>;
   saveTerms(userId: string, version: string): Promise<void>;
+  /** Changes the member's display name (what the account page and menu show). */
+  updateName(userId: string, name: string): Promise<void>;
   liveSubscriptions(userId: string): Promise<Subscription[]>;
   pendingChange(subscriptionId: string): Promise<PlanChange | null>;
   invoices(userId: string): Promise<Invoice[]>;
