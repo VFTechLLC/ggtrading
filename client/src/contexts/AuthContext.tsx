@@ -5,7 +5,7 @@
 
 import AuthDialog from "@/components/AuthDialog";
 import ResetPasswordDialog from "@/components/ResetPasswordDialog";
-import { callFunction, PLAN_NAMES, supabase, type Plan } from "@/lib/supabase";
+import { callFunction, isPlan, PLAN_NAMES, supabase, type Plan } from "@/lib/supabase";
 import { TERMS_VERSION } from "@/lib/terms";
 import type { User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -33,7 +33,7 @@ export function useAuth(): AuthState {
 const readPendingPlan = (): Plan | null => {
   try {
     const p = localStorage.getItem(PENDING_PLAN_KEY);
-    return p === "free" || p === "pro" || p === "elite" ? p : null;
+    return isPlan(p) ? p : null;
   } catch {
     return null;
   }
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     joining.current = true;
     try {
       // Paid plans go to Stripe Checkout when online payment is on for this member; otherwise the plan is just saved.
-      if (p === "pro" || p === "elite") {
+      if (p !== "free") {
         const checkout = await callFunction<{ enabled: boolean; url?: string }>("billing-checkout", { plan: p });
         if (checkout.enabled && checkout.url) {
           writePendingPlan(null);
@@ -135,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // The plan picked before signing up: this browser's note, or the one saved on the account at sign-up
         // (survives a closed tab or confirming the email on another device). Used once, then cleared.
         const meta = u.user_metadata?.pending_plan as string | undefined;
-        const fromAccount = meta === "free" || meta === "pro" || meta === "elite" ? meta : null;
+        const fromAccount = isPlan(meta) ? meta : null;
         const pending = readPendingPlan() ?? fromAccount;
         // Supabase calls this listener while holding its auth lock; call the functions afterwards.
         setTimeout(() => {

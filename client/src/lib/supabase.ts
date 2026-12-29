@@ -7,8 +7,10 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publ
 
 export const supabase = createClient(url, publishableKey);
 
-export type Plan = "free" | "pro" | "elite";
-export const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro", elite: "Elite" };
+// "free" is the Basic plan: the id stays "free" so existing members and rows keep working.
+export type Plan = "free" | "pro" | "elite" | "eliteplus";
+export const PLAN_NAMES: Record<Plan, string> = { free: "Basic", pro: "Pro", elite: "Elite", eliteplus: "Elite Plus" };
+export const isPlan = (p: unknown): p is Plan => typeof p === "string" && p in PLAN_NAMES;
 
 /** Calls an edge function and turns its { error } answer into a thrown Error with a readable message. */
 export async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {

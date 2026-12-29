@@ -4,7 +4,7 @@
 import { ADMIN_EMAIL, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { HttpError, saveInvoice, saveSubscription, stripe, verifyWebhook } from "../_shared/stripe.ts";
 
-const PLAN_NAMES: Record<string, string> = { pro: "Pro", elite: "Elite" };
+const PLAN_NAMES: Record<string, string> = { pro: "Pro", elite: "Elite", eliteplus: "Elite Plus" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
