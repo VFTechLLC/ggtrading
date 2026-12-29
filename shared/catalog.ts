@@ -19,6 +19,8 @@ export interface Plan {
   badge: string | null;
   highlight: boolean;
   cta: string;
+  /** The headline perk; it is also features[0]. */
+  spotlight?: boolean;
   features: string[];
 }
 

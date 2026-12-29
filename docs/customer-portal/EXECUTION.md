@@ -1,6 +1,6 @@
 # Customer portal: execution status
 
-Branch `feature/customer-portal` (from `main`, 2026-12-28). `main` auto-deploys, so this work stays on the branch until Kevin reviews and merges.
+Branch `feature/customer-portal`, rebased onto `main` (2026-12-28, after the owner's four-tier pricing PRs #11 and #12). `main` auto-deploys, so this work stays on the branch until Kevin reviews and merges (PR #13).
 
 ## Where things stand
 
@@ -10,11 +10,11 @@ Branch `feature/customer-portal` (from `main`, 2026-12-28). `main` auto-deploys,
 | Prototype Terms | Done, needs review | [TERMS-OF-SERVICE-PROTOTYPE.md](TERMS-OF-SERVICE-PROTOTYPE.md); open legal questions listed there |
 | One catalog (`shared/catalog.json`) | Built | Drives pricing, dialogs, portal, emails, Stripe sync, Edge Functions |
 | Backend functions | Built, type-checked (Deno) | Not yet deployed; see "Deploy" below |
-| Migration | Written | `supabase/migrations/20261228000000_plan_changes.sql`; not yet applied |
+| Migration | Written | `supabase/migrations/20261228180000_plan_changes.sql`; not yet applied. Run it after `20261228000000_four_tiers.sql` (main); it drops that file's plan CHECK constraints, because plan ids are validated against the catalog, not a database list |
 | Customer portal kit | Built | `client/src/portal/` |
 | Site wiring (Navbar, pricing, account) | Built | |
 | Type check, unit tests, build | Pass | `pnpm check`, `pnpm test` (14 tests), `pnpm build` |
-| Browser smoke test | Pass (signed-out) | Pricing cards, sign-up dialog with plan, `/account` sign-in panel |
+| Browser smoke test | Pass (signed-out, after the rebase) | Four pricing cards from the catalog, sign-up dialog with plan, `/account` sign-in panel |
 | Stripe end-to-end (T-1 to T-22) | **To run** | Needs the deploy below and Stripe test mode |
 
 ## Decisions made during the build
@@ -33,6 +33,9 @@ These extend the spec; change any of them if you disagree.
 | 8 | The skin is a `PortalConfig` (brand, routes, CSS classes, per-tier accents, captcha component) | A second site writes its own `config/<site>.ts`; the kit files are reused unchanged |
 | 9 | Cancel reasons are coded (`too-expensive`, `not-using`, `missing-features`, `other:<text>`) | Stable values in the database for reporting and the CRM |
 | 10 | A paid plan saved with no subscription shows `pending` for 7 days or while an intent is held, then falls back to `none` | Matches spec §2; no cleanup job needed for abandoned sign-ups |
+| 11 | The catalog carries the owner's four tiers: Basic (`free`, $0), Pro (`pro`, $79), Elite (`elite`, $149), Elite Plus (`eliteplus`, $399), with their feature lists and CTA text; the headline perk is `features[0]` with `spotlight: true` | One file for everything the cards, checkout, emails and portal show; prices are never typed in a component |
+| 12 | The black/silver pricing design from `main` is kept as the GG skin, but it renders `visiblePlans()`. Only the look (icon, accent, coin/diamond ornament, glow, Discord mark) stays per plan id in a small `looks` map in `PricingSection.tsx`; an unlisted plan gets the default look | The owner's design, driven by the catalog |
+| 13 | The plan CHECK constraints from `20261228000000_four_tiers.sql` are dropped again by our migration (renamed `20261228180000_plan_changes.sql` so it runs after) | Plan ids are validated against the catalog; a new tier must not need a migration |
 
 ## File map
 
@@ -50,7 +53,7 @@ These extend the spec; change any of them if you disagree.
 
 | File | What it does |
 |---|---|
-| `migrations/20261228000000_plan_changes.sql` | Drops the fixed plan lists, adds `plan_events`, `subscription_changes`, `billing_runs`, and the guarded daily cron job |
+| `migrations/20261228180000_plan_changes.sql` | Drops the fixed plan lists, adds `plan_events`, `subscription_changes`, `billing_runs`, and the guarded daily cron job |
 | `scripts/schedule-reconcile.sql` | Schedules the daily reconcile after the vault secret exists |
 | `functions/_shared/catalog.ts`, `catalog.json` | Catalog for the functions (generated copy) |
 | `functions/_shared/plans.ts` | Live subscription lookup, plan-event log, schedule/release helpers |

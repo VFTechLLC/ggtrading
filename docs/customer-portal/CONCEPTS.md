@@ -22,7 +22,7 @@ This is the customer side only. The admin portal, Connect onboarding, vendors an
 | Close account, delete my information, download my data | CC-70 to CC-72 | Your data and account |
 | Help route to the client | CC-80 | Contact link, set per site |
 
-GG Trading's plans today are Free, Pro ($49/month) and Elite ($149/month), sold through Stripe Checkout with Supabase Edge Functions. The Library module (members-only videos, Bar Replay recordings, session recordings, Discord invite) is the first site module and is the GG-only part.
+GG Trading's plans today are Basic (free), Pro ($79/month), Elite ($149/month) and Elite Plus ($399/month), sold through Stripe Checkout with Supabase Edge Functions. The Library module (members-only videos, Bar Replay recordings, session recordings, Discord invite) is the first site module and is the GG-only part.
 
 ![Sign-in: emailed code by default, Google as the social option](/home/ubuntu/ggt-portal-concept/sign-in-desktop.png)
 
@@ -44,9 +44,9 @@ The goal is that GG Trading is a config file and a theme, not a fork. Every scre
 
 The portal is part of the existing GG Trading website. The header gets one new control (CW-1): "Sign in" when signed out; initials with a small "PRO" chip when signed in. The menu behind the initials has Account, Manage membership, Payment methods and Sign out. Every other customer page lives under one address, `ggtrading.io/account` (or `portal.ggtrading.io`, open question 5), with a left-hand menu: Overview, Membership, Payment history, Profile, Security, Notifications, Your data.
 
-The Overview shows the plan card first: plan name, price, next payment date, card on file, and the three billing actions (Change plan, Manage payment methods, Cancel membership). Payment history is a plain table with receipt links, read from Stripe each time the page opens (AC-2). Failed payments put a banner on every page with an "Update card" button.
+The Overview shows the plan card first: plan name, price, next payment date, card on file, and the billing actions (Change plan, Manage payment methods, Cancel membership). Payment history is a plain table with receipt links, read from Stripe each time the page opens (AC-2). Failed payments put a banner on every page with an "Update card" button.
 
-Change plan is a single page with Free, Pro and Elite side by side. The current plan is marked "Your plan". A higher plan says "Upgrade now: you'll be charged the prorated difference today". A lower plan says "Switches to Free on Jan 28, when your paid month ends". Cancel opens a short sheet: a "Stay on Pro?" offer first, then four optional reason chips (too expensive, not using it enough, missing features, other), then confirmation. No extra screens.
+Change plan is a single page with Basic, Pro, Elite and Elite Plus side by side. The current plan is marked "Your plan". A higher plan says "Upgrade now: you'll be charged the prorated difference today". A lower plan says "Switches to Basic on Jan 28, when your paid month ends". Cancel opens a short sheet: a "Stay on Pro?" offer first, then four optional reason chips (too expensive, not using it enough, missing features, other), then confirmation. No extra screens.
 
 ![Concept A: account overview and payment history inside the GG Trading site](/home/ubuntu/ggt-portal-concept/concept-a-account-desktop.png)
 

@@ -33,7 +33,7 @@ The current repo already has: Supabase Auth (Google, email and password, Turnsti
 
 ## 2. Plan state
 
-Every screen asks one function for the state. The resolver reads `profiles.plan`, the member's live rows in `subscriptions` (statuses `active`, `trialing`, `past_due`, `unpaid`), the `subscription_changes` table (§15.2) and the catalog (§2A). **Nothing is limited to three plans.** A plan is any entry in the catalog. A plan is "paid" when its `amount > 0`. A zero-price plan (Free, today) is a plan like any other.
+Every screen asks one function for the state. The resolver reads `profiles.plan`, the member's live rows in `subscriptions` (statuses `active`, `trialing`, `past_due`, `unpaid`), the `subscription_changes` table (§15.2) and the catalog (§2A). **Nothing is limited to four plans.** A plan is any entry in the catalog. A plan is "paid" when its `amount > 0`. A zero-price plan (Basic, today) is a plan like any other.
 
 ```ts
 // client/src/portal/core/planState.ts
@@ -91,21 +91,21 @@ The pricing grid renders one card per catalog plan with `visible: true`, in `ord
 | change scheduled to `X`, `P` = `X` | "Changing to {X.name} on {date}" + "Undo" | `billing-resume` (undo) |
 | past_due, any paid `P` | "Update payment method" | Stripe portal (no changes until the payment is fixed) |
 
-Example with today's catalog (Free, Pro, Elite): on Pro, the Free card reads "Step down to Free", Pro reads "Your plan" and Elite reads "Upgrade to Elite". On Elite, Pro reads "Switch to Pro on Jan 28, 2027". Adding a fourth plan, "VIP $299", adds one card, and Elite then reads "Upgrade to VIP" while VIP on Elite reads "Switch to VIP on …", with no code change.
+Example with today's catalog (Basic, Pro $79, Elite $149, Elite Plus $399): on Pro, the Basic card reads "Step down to Basic", Pro reads "Your plan", Elite reads "Upgrade to Elite" and Elite Plus reads "Upgrade to Elite Plus". On Elite, Pro reads "Switch to Pro on Jan 28, 2027". Signed out, the buttons read the catalog's `cta` ("Get Started", "Go Pro", "Join Elite", "Unlock Elite Plus"). Adding a fifth plan, "VIP $299", adds one card with the skin's default look, and Elite then reads "Upgrade to VIP" while VIP on Elite reads "Switch to VIP on …", with no code change.
 
 ## 2A. One catalog for plans, prices and copy
 
-The pricing cards, the auth dialog, the plan dialogs, the account page, the welcome emails and the Stripe sync all read one file: `shared/catalog.json`. Edit it in one PR; everything else follows. This replaces `shared/prices.json` and the hard-coded `plans` array in `PricingSection.tsx`. The schema is the shape the admin portal will edit later, first as a JSON file and then as rows, without changing any screen.
+The pricing cards, the auth dialog, the plan dialogs, the account page, the welcome emails and the Stripe sync all read one file: `shared/catalog.json`. Edit it in one PR; everything else follows. This replaces `shared/prices.json`, the hard-coded `plans` array that `PricingSection.tsx` had, and the plan lists in `lib/supabase.ts` (`PLAN_NAMES`, `isPlan`) and the Edge Functions. The copy shown here is the four-tier pricing from the site (Basic, Pro $79, Elite $149, Elite Plus $399). The schema is the shape the admin portal will edit later, first as a JSON file and then as rows, without changing any screen.
 
 ```json
 {
-  "version": "2026-12-28.1",
+  "version": "2026-12-28.2",
   "currency": "usd",
   "plans": [
     {
       "id": "free",
-      "name": "Free",
-      "tagline": "Start learning the system",
+      "name": "Basic",
+      "tagline": "Free access to start",
       "amount": 0,
       "interval": "month",
       "lookup_key": null,
@@ -114,43 +114,39 @@ The pricing cards, the auth dialog, the plan dialogs, the account page, the welc
       "order": 1,
       "badge": null,
       "highlight": false,
-      "cta": "Get Started Free",
+      "cta": "Get Started",
       "features": [
-        "Public Discord access",
-        "Weekly market newsletter",
-        "Intro to FVG & EMA strategy",
-        "YouTube trade review library",
-        "TradingView setup guide"
+        "Access to Free Resources",
+        "Market Insights (Delayed)",
+        "Basic Community Access",
+        "Limited Tools"
       ]
     },
     {
       "id": "pro",
       "name": "Pro",
-      "tagline": "For serious futures traders",
-      "amount": 4900,
+      "tagline": "Real-time data and tools",
+      "amount": 7900,
       "interval": "month",
       "lookup_key": "gg_pro_monthly",
       "tax_code": "txcd_10000000",
       "visible": true,
       "order": 2,
-      "badge": "Most Popular",
-      "highlight": true,
-      "cta": "Join Pro",
+      "badge": null,
+      "highlight": false,
+      "cta": "Go Pro",
       "features": [
-        "Everything in Free",
-        "Live MNQ & MES signal alerts",
-        "FVG + ORB setup notifications",
-        "EMA crossover entry/exit alerts",
-        "Private Discord signal channels",
-        "Live Kick & YouTube sessions",
-        "Micro contract sizing guidance",
-        "2:1 risk/reward trade plans"
+        "All Basic Features",
+        "Real-Time Market Data",
+        "Advanced Charting Tools",
+        "Pro Watchlists & Alerts",
+        "Priority Community Access"
       ]
     },
     {
       "id": "elite",
       "name": "Elite",
-      "tagline": "Trade alongside Brandon",
+      "tagline": "Monthly 1-on-1 with Brandon",
       "amount": 14900,
       "interval": "month",
       "lookup_key": "gg_elite_monthly",
@@ -160,15 +156,35 @@ The pricing cards, the auth dialog, the plan dialogs, the account page, the welc
       "badge": null,
       "highlight": false,
       "cta": "Join Elite",
+      "spotlight": true,
       "features": [
-        "Everything in Pro",
-        "1-on-1 sessions with Brandon (monthly)",
-        "Pre-market NQ/ES bias briefing (daily)",
-        "Bar Replay session recordings",
-        "Priority signal delivery",
-        "Exclusive Elite Discord tier",
-        "Prop firm evaluation guidance",
-        "White-glove onboarding"
+        "Monthly 1-on-1 with Brandon",
+        "All Pro Features",
+        "Elite Market Analysis",
+        "Advanced Risk Tools",
+        "Private Discord Community"
+      ]
+    },
+    {
+      "id": "eliteplus",
+      "name": "Elite Plus",
+      "tagline": "Weekly 1-on-1 with Brandon",
+      "amount": 39900,
+      "interval": "month",
+      "lookup_key": "gg_eliteplus_monthly",
+      "tax_code": "txcd_10000000",
+      "visible": true,
+      "order": 4,
+      "badge": null,
+      "highlight": true,
+      "cta": "Unlock Elite Plus",
+      "spotlight": true,
+      "features": [
+        "Weekly 1-on-1 with Brandon (4x/mo)",
+        "All Elite Features",
+        "Institutional Grade Analytics",
+        "Custom Strategy Builder",
+        "VIP Discord Community"
       ]
     }
   ],
@@ -179,15 +195,16 @@ The pricing cards, the auth dialog, the plan dialogs, the account page, the welc
 | Field | Meaning | Who uses it |
 |---|---|---|
 | `version` | Bump on every change. Recorded in Stripe subscription metadata at Checkout and in `plan_events`, so each subscription says which catalog it was bought from | stripe-sync, billing-checkout, webhook |
-| `id` | Stable plan id (`free`, `pro`, `elite`). Never renamed; the database check constraints use it | everywhere |
+| `id` | Stable plan id (`free` is Basic, `pro`, `elite`, `eliteplus` today). Never renamed. The functions validate ids against this file; no database CHECK list (see §15.2) | everywhere |
 | `name`, `tagline`, `features`, `cta` | Plan copy | Pricing cards, dialogs, account page, emails |
 | `amount`, `currency`, `interval` | Price in cents | stripe-sync, Checkout (through the Stripe price, never typed) |
 | `lookup_key`, `tax_code` | The Stripe price the plan charges through | stripe-sync, functions |
-| `badge`, `highlight` | "Most Popular" ribbon, featured card | Pricing cards |
+| `badge`, `highlight` | Optional ribbon text and the featured (primary-button, glow) plan | Pricing cards |
+| `spotlight` | The headline perk of a plan. It is `features[0]`; the skin may draw it with a coin instead of a check | Pricing cards |
 | `visible`, `order` | Show or hide a plan and set its position. A hidden plan still renders wherever a member is on it | Pricing cards; portal plan lists |
 | `items` | One-time products (§2B), same idea as plans | Shop, checkout, payment history |
 
-Any number of plans and items can be added. `free`, `pro` and `elite` are just today's three entries. Two rules keep the code honest: nothing in the client or functions names a plan id except tests and the catalog, and a plan is treated as paid or free by its `amount`, never by its id.
+Any number of plans and items can be added. These four are just today's entries. Two rules keep the code honest: nothing in the client or functions names a plan id except tests and the catalog, and a plan is treated as paid or free by its `amount`, never by its id.
 
 ## 2B. One-time products
 
@@ -419,11 +436,11 @@ Cards render from `shared/catalog.json` (§2A): name, price, tagline, features, 
 
 `UpgradeDialog`: from plan, to plan, effective "Today", prorated amount (from preview), new renewal date, Terms box, "Not now", "Upgrade now" (busy state). Error area for declines.
 
-`DowngradeDialog`: from, to, effective date (`renewsAt`), "You keep Elite until <date>. You'll pay $49/month from then.", "Not now", "Switch on <date>".
+`DowngradeDialog`: from, to, effective date (`renewsAt`), "You keep Elite until <date>. You'll pay $79/month from then.", "Not now", "Switch on <date>".
 
 `CancelDialog`: choices in order: "Keep my {plan}" (primary), "Step down to {next lower paid plan} on <date>" (secondary, when `stepDownFrom(current)` is not null), "Continue cancelling" (text link, always available; the offer never blocks it). Reason chips (optional): "Too expensive", "Not using it enough", "Missing features", "Other". Copy: "You keep Pro until <date>. Sales are final, so this month isn't refunded."
 
-All three call the functions in §14 and then refresh `planState`.
+All of these call the functions in §14 and then refresh `planState`.
 
 ## 13. Messages (copy)
 
@@ -488,7 +505,7 @@ All functions: `verify_jwt = false`, the signed-in user checked inside (`request
 
 **`membership`** (exists): unchanged except that it validates the plan against the catalog.
 
-### 15.2 Migration `20261228000000_plan_changes.sql`
+### 15.2 Migration `20261228180000_plan_changes.sql`
 
 Plan ids are open-ended now, so the migration drops the old fixed lists and does not add new ones.
 
@@ -577,7 +594,7 @@ Run in Stripe test mode with `BILLING_TEST_EMAILS` covering the test addresses. 
 
 | # | Given / when | Then |
 |---|---|---|
-| T-1 | Signed-out visitor clicks Join Pro, signs up by email, confirms | Lands on `/account?welcome=1`, then Checkout opens with Pro at $49. After paying, `/account` shows the welcome state and the header shows the PRO chip |
+| T-1 | Signed-out visitor clicks Join Pro, signs up by email, confirms | Lands on `/account?welcome=1`, then Checkout opens with Pro at $79. After paying, `/account` shows the welcome state and the header shows the PRO chip |
 | T-2 | As T-1 but cancels on the Stripe page | Back at pricing with the "No charge…" message, signed in, Pro card says "Finish your Pro sign-up" |
 | T-3 | Signed-out visitor clicks Join Elite, uses Google | Checkout opens for Elite with no second sign-up step |
 | T-4 | Signed-out visitor clicks Get Started Free, signs up | `profiles.plan = free`, header shows Free menu, Free card says "Your plan" |
