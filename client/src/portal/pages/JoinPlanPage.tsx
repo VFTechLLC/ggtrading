@@ -1,6 +1,6 @@
 /* The private page for one plan: `${site.joinPath}/<plan id>`. It is how a hidden plan (visible: false in the
    catalog) is bought, since such a plan is on no pricing card and in no upgrade list: the link is sent to the
-   customer. The page shows the plan, the Terms box and one box per extra agreement (a waiver), then:
+   customer. The page shows the plan, the Terms box and one box or "Read and sign" button per extra agreement (a waiver), then:
      signed out            → sign up or log in, and come back here
      no paid plan yet      → Stripe Checkout
      on another paid plan  → the usual upgrade (prorated today) or switch (on the renewal date) dialog
@@ -12,7 +12,7 @@ import { agreementsFor, findPlan } from "@shared/catalog";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import AgreementChecks, { acceptedAgreements, missingAgreement } from "../components/AgreementChecks";
+import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "../components/AgreementChecks";
 import PlanButton from "../components/PlanButton";
 import PlanCard from "../components/PlanCard";
 import { makeIntentStore } from "../core/intent";
@@ -36,7 +36,7 @@ export default function JoinPlanPage({ planId, notFound, className = "container 
   const { site } = config;
   const target = findPlan(planId);
   const [terms, setTerms] = useState(false);
-  const [signed, setSigned] = useState<Record<string, boolean>>({});
+  const [signed, setSigned] = useState<AgreementsSigned>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useNoIndex();
@@ -51,11 +51,11 @@ export default function JoinPlanPage({ planId, notFound, className = "container 
     setError("");
     if (!terms) return setError("Please agree to the Terms of Service first.");
     const missing = missingAgreement(target!.id, signed);
-    if (missing) return setError(`Please agree to the ${missing.title} first.`);
+    if (missing) return setError(agreementPrompt(missing));
     setBusy(true);
     try {
       if (user) await config.data.saveTerms(user.id, config.terms.version).catch(() => undefined);
-      await portal.startCheckout(target!.id, site.accountPath, acceptedAgreements(target!.id));
+      await portal.startCheckout(target!.id, site.accountPath, acceptedAgreements(target!.id), acceptedSignatures(target!.id, signed));
     } finally {
       setBusy(false);
     }

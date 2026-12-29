@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { planName, stepDownFrom } from "../core/planState";
 import { usePortal } from "../PortalProvider";
-import AgreementChecks, { acceptedAgreements, missingAgreement } from "./AgreementChecks";
+import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "./AgreementChecks";
 
 const fmtDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
@@ -55,7 +55,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [agreed, setAgreed] = useState(false);
-  const [signed, setSigned] = useState<Record<string, boolean>>({});
+  const [signed, setSigned] = useState<AgreementsSigned>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -74,11 +74,11 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
     if (!preview) return;
     if (!agreed) return setError("Please agree to the Terms of Service for the new plan first.");
     const missing = missingAgreement(planId, signed);
-    if (missing) return setError(`Please agree to the ${missing.title} first.`);
+    if (missing) return setError(agreementPrompt(missing));
     setBusy(true);
     setError("");
     try {
-      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, expectedChargeCents: preview.charge_today_cents, agreements: acceptedAgreements(planId) });
+      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, expectedChargeCents: preview.charge_today_cents, agreements: acceptedAgreements(planId), agreementSignatures: acceptedSignatures(planId, signed) });
       await portal.refresh();
       toast.success(`You're on ${target?.name ?? preview.to_name}.`);
       onClose();
@@ -157,16 +157,16 @@ function DowngradeDialog({ planId, onClose }: { planId: string; onClose: () => v
   const target = findPlan(planId);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [signed, setSigned] = useState<Record<string, boolean>>({});
+  const [signed, setSigned] = useState<AgreementsSigned>({});
   const renewsAt = state.kind === "active" ? state.renewsAt : null;
 
   async function confirm() {
     const missing = missingAgreement(planId, signed);
-    if (missing) return setError(`Please agree to the ${missing.title} first.`);
+    if (missing) return setError(agreementPrompt(missing));
     setBusy(true);
     setError("");
     try {
-      const res = await config.data.call<{ effective_at: string }>("changePlan", { mode: "schedule", id: planId, ...(agreementsFor(planId).length ? { agreements: acceptedAgreements(planId) } : {}) });
+      const res = await config.data.call<{ effective_at: string }>("changePlan", { mode: "schedule", id: planId, ...(agreementsFor(planId).length ? { agreements: acceptedAgreements(planId), agreementSignatures: acceptedSignatures(planId, signed) } : {}) });
       await portal.refresh();
       toast.success(`Switching to ${target?.name} on ${fmtDate(res.effective_at)}. Undo any time before then.`);
       onClose();

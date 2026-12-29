@@ -1,6 +1,6 @@
 {
   "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. For plans with a headline perk, put it first in features. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Colours, icons and ornaments belong to the skin (client/src), not here. A plan with visible false is hidden: it is on no pricing card and in no upgrade, switch or step-down list, and is bought only from its private link /join/<id>. A plan lists extra agreements (a waiver) by id under agreements; each one is set once in the top-level agreements list, its text lives in client/src/lib/agreements.ts, and its version is bumped whenever the text changes.",
-  "version": "2026-12-29.1",
+  "version": "2026-12-29.2",
   "currency": "usd",
   "plans": [
     {
@@ -112,7 +112,8 @@
     {
       "id": "custom-training-waiver",
       "title": "Custom Training Waiver",
-      "version": "placeholder-2026-12-29"
+      "version": "2026-12-29",
+      "signature": "typed-name"
     }
   ],
   "items": []

@@ -80,6 +80,14 @@ export interface PortalData {
   invoices(userId: string): Promise<Invoice[]>;
   call<T>(fn: PortalFunction, body: Record<string, unknown>): Promise<T>;
   signOut(): Promise<void>;
+  /** The text of the extra agreements, by catalog agreement id. Needed for an agreement with "signature":
+      "typed-name": its signing dialog shows this text. Without it that agreement falls back to a plain tick box,
+      which the server refuses. */
+  agreements?: {
+    text: Record<string, AgreementSectionText[]>;
+    /** Shown in bold directly above the typed name. */
+    signatureStatement?: string;
+  };
   auth: {
     signIn(p: { email: string; password: string; captcha?: string }): Promise<void>;
     signUp(p: { email: string; password: string; captcha?: string; termsVersion: string; pendingPlan?: string; redirectTo: string }): Promise<{ needsConfirmation: boolean; emailExists: boolean }>;
@@ -121,6 +129,16 @@ export interface PortalSkin {
   tier: Record<string, TierSkin> & { default: TierSkin };
 }
 
+/** One section of an extra agreement's text (a waiver). */
+export interface AgreementSectionText {
+  title: string;
+  body: string;
+  /** Bold and full white: release wording that has to stand out. */
+  emphasis?: boolean;
+  /** A tick box of its own under the section when the member signs (replaces initials on paper). */
+  ack?: string;
+}
+
 export interface PortalConfig {
   site: {
     name: string;
@@ -136,6 +154,14 @@ export interface PortalConfig {
     supportEmail?: string;
     /** localStorage prefix so two sites on one domain never share an intent. */
     storagePrefix: string;
+  };
+  /** The text of the extra agreements, by catalog agreement id. Needed for an agreement with "signature":
+      "typed-name": its signing dialog shows this text. Without it that agreement falls back to a plain tick box,
+      which the server refuses. */
+  agreements?: {
+    text: Record<string, AgreementSectionText[]>;
+    /** Shown in bold directly above the typed name. */
+    signatureStatement?: string;
   };
   auth: {
     password: boolean;

@@ -26,6 +26,7 @@ export interface Agreement {
   id: string;
   title: string;
   version: string;
+  signature?: "typed-name";
 }
 
 export interface Item {

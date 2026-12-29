@@ -186,31 +186,48 @@ export function cleanReason(raw: unknown): string | null {
   return null;
 }
 
+/** An agreement the member accepted, with the name they typed to sign it when the agreement asks for one. */
+export type AcceptedAgreement = Agreement & { signedName?: string };
+
+/** The typed name as it is saved: trimmed, inner spaces collapsed. "" when it can't be a full name. */
+export function cleanSignedName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const name = raw.replace(/\s+/g, " ").trim();
+  return name.length >= 3 && name.length <= 120 && /[A-Za-z\u00C0-\uFFFF]/.test(name) ? name : "";
+}
+
 /**
  * A plan's extra agreements (a waiver), checked against what the member ticked: `raw` is {agreementId: version}.
  * Every agreement the plan lists must be there at its current catalog version, so a member who had the page open
- * while the text changed is asked again. Returns the agreements to record (empty for most plans).
+ * while the text changed is asked again. An agreement with "signature": "typed-name" also needs the member's typed
+ * full legal name in `rawSignatures` ({agreementId: name}). Returns the agreements to record (empty for most plans).
  */
-export function requireAgreements(plan: Plan, raw: unknown): Agreement[] {
+export function requireAgreements(plan: Plan, raw: unknown, rawSignatures?: unknown): AcceptedAgreement[] {
   const needed = agreementsFor(plan);
   if ((plan.agreements?.length ?? 0) !== needed.length) {
     // The plan names an agreement the catalog doesn't define: refuse rather than sell without it.
     throw new HttpError(503, `${plan.name} isn't available yet. Please contact us.`);
   }
   const given = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  for (const a of needed) {
-    if (given[a.id] === a.version) continue;
-    throw new HttpError(400, given[a.id] ? `The ${a.title} was updated. Reload the page and agree to it again.` : `Please agree to the ${a.title} first.`);
-  }
-  return needed;
+  const names = rawSignatures && typeof rawSignatures === "object" ? (rawSignatures as Record<string, unknown>) : {};
+  return needed.map((a) => {
+    if (given[a.id] !== a.version) {
+      throw new HttpError(400, given[a.id] ? `The ${a.title} was updated. Reload the page and agree to it again.` : `Please agree to the ${a.title} first.`);
+    }
+    if (a.signature !== "typed-name") return a;
+    const signedName = cleanSignedName(names[a.id]);
+    if (!signedName) throw new HttpError(400, `Please sign the ${a.title} with your full legal name first.`);
+    return { ...a, signedName };
+  });
 }
 
 /** Writes one agreement_acceptances row per agreement. A plan that needs a waiver is not sold unless this is saved. */
-export async function recordAgreements(userId: string, plan: Plan, agreements: Agreement[], source: "checkout" | "change-plan") {
+export async function recordAgreements(userId: string, plan: Plan, agreements: AcceptedAgreement[], source: "checkout" | "change-plan") {
   if (!agreements.length) return;
+  // signed_name is sent only when there is one, so plans without a typed signature don't need that column.
   const { error } = await serviceClient()
     .from("agreement_acceptances")
-    .insert(agreements.map((a) => ({ user_id: userId, agreement_id: a.id, version: a.version, plan: plan.id, source })));
+    .insert(agreements.map((a) => ({ user_id: userId, agreement_id: a.id, version: a.version, plan: plan.id, source, ...(a.signedName ? { signed_name: a.signedName } : {}) })));
   if (error) {
     console.error("agreement_acceptances write failed:", error.message);
     throw new HttpError(503, `${plan.name} isn't available yet. Please contact us.`);

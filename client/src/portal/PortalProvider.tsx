@@ -41,7 +41,7 @@ export interface PortalValue {
   /** Stripe Checkout for a paid plan; falls back to the plan-saved flow when online payment is off (test mode).
       A plan with extra agreements (a waiver) needs them ticked first: without `agreements` ({id: version}) this
       opens the plan's own page (site.joinPath), where the boxes are. */
-  startCheckout: (planId: string, returnTo?: string, agreements?: Record<string, string>) => Promise<void>;
+  startCheckout: (planId: string, returnTo?: string, agreements?: Record<string, string>, agreementSignatures?: Record<string, string>) => Promise<void>;
   joinFree: (planId: string) => Promise<void>;
   openBillingPortal: (returnTo?: string) => Promise<void>;
   openPlanDialog: (kind: DialogKind, planId: string) => void;
@@ -129,7 +129,7 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
   );
 
   const startCheckout = useCallback(
-    async (planId: string, returnTo?: string, agreements?: Record<string, string>) => {
+    async (planId: string, returnTo?: string, agreements?: Record<string, string>, agreementSignatures?: Record<string, string>) => {
       if (checkoutBusy.current) return;
       if (agreementsFor(planId).length && !agreements && config.site.joinPath) {
         navigate(`${config.site.joinPath}/${planId}`);
@@ -145,6 +145,7 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
           id: planId,
           returnTo: returnTo ?? config.site.accountPath,
           ...(agreements ? { agreements } : {}),
+          ...(agreementSignatures && Object.keys(agreementSignatures).length ? { agreementSignatures } : {}),
         });
         if (res.enabled && res.url) {
           window.location.assign(res.url);
