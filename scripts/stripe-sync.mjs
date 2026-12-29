@@ -7,7 +7,7 @@
 //   node scripts/stripe-sync.mjs --key-file <path>            show what would change (no writes)
 //   node scripts/stripe-sync.mjs --key-file <path> --apply    make the changes
 // The key comes from --key-file (a file holding only the key) or STRIPE_SECRET_KEY. It is never printed.
-// Only sk_test_ keys, unless --live is given too (after the boss switches Stripe to live).
+// Only test keys (sk_test_ or restricted rk_test_), unless --live is given too (after the boss switches Stripe to live).
 import { readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
@@ -16,7 +16,9 @@ const live = args.includes("--live");
 const keyFile = args[args.indexOf("--key-file") + 1];
 const key = (args.includes("--key-file") && keyFile ? readFileSync(keyFile, "utf8") : process.env.STRIPE_SECRET_KEY ?? "").replace(/^﻿/, "").trim();
 if (!key) throw new Error("No key: pass --key-file <path> or set STRIPE_SECRET_KEY.");
-if (!key.startsWith("sk_test_") && !(live && key.startsWith("sk_live_"))) throw new Error("Refusing a non-test key. Add --live only once Stripe is live.");
+const isTest = key.startsWith("sk_test_") || key.startsWith("rk_test_");
+const isLive = key.startsWith("sk_live_") || key.startsWith("rk_live_");
+if (!isTest && !(live && isLive)) throw new Error("Refusing a non-test key. Add --live only once Stripe is live.");
 
 const prices = JSON.parse(readFileSync(new URL("../shared/catalog.json", import.meta.url), "utf8"));
 const site = "https://ggtrading.io";
@@ -46,8 +48,9 @@ async function stripe(method, path, params) {
 }
 const say = (text) => console.log(`${apply ? "" : "[dry run] "}${text}`);
 
-const account = await stripe("GET", "account");
-console.log(`Stripe ${key.startsWith("sk_test_") ? "TEST" : "LIVE"} mode, account ${account.settings?.dashboard?.display_name ?? account.id}`);
+// A restricted key may not be allowed to read the account; the name is only for the log line.
+const account = await stripe("GET", "account").catch(() => null);
+console.log(`Stripe ${isTest ? "TEST" : "LIVE"} mode, account ${account?.settings?.dashboard?.display_name ?? account?.id ?? "(name hidden from this key)"}`);
 const paid = prices.plans.filter((p) => p.lookup_key && p.amount > 0);
 const products = (await stripe("GET", "products", { limit: 100, active: "true" })).data;
 
