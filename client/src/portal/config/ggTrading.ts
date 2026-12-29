@@ -3,6 +3,7 @@
    A new site writes its own file like this one (brand, routes, skin classes, tier accents, backend). */
 
 import Turnstile from "@/components/Turnstile";
+import { AGREEMENT_TEXT, SIGNATURE_STATEMENT } from "@/lib/agreements";
 import { supabase } from "@/lib/supabase";
 import { TERMS_VERSION } from "@/lib/terms";
 import { supabasePortalData } from "../core/data";
@@ -27,6 +28,7 @@ export const ggTradingPortal: PortalConfig = {
     supportEmail: "contact@ggtrading.io",
     storagePrefix: "gg-",
   },
+  agreements: { text: AGREEMENT_TEXT, signatureStatement: SIGNATURE_STATEMENT },
   auth: { password: true, google: true, turnstile: true },
   terms: { version: TERMS_VERSION },
   skin: {

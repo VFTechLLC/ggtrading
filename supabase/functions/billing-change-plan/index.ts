@@ -1,6 +1,6 @@
 // POST {mode: "preview" | "confirm" | "schedule", id, expectedChargeCents?, termsVersion?, agreements?}
 // agreements is {agreementId: version} when the target plan needs an extra agreement (a waiver); confirm and schedule
-// both check and save it.
+// both check and save it. agreementSignatures is {agreementId: typed full name} for an agreement signed with a typed name.
 // Changing a paid member's plan. "Higher" means a larger `amount` in the catalog; ids are never compared.
 //
 //  Upgrade (target costs more): the billing cycle restarts today. Stripe credits the unused part of the current
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
 
     if (mode === "schedule") {
       if (upgrade) return json(req, 400, { error: "Use upgrade for a higher plan." });
-      await recordAgreements(user.id, target, requireAgreements(target, body.agreements), "change-plan");
+      await recordAgreements(user.id, target, requireAgreements(target, body.agreements, body.agreementSignatures), "change-plan");
       const effectiveAt = await scheduleDowngrade(row, target, "member");
       return json(req, 200, { ok: true, effective_at: effectiveAt });
     }
@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     // confirm
     const termsVersion = typeof body.termsVersion === "string" ? body.termsVersion : "";
     if (!termsVersion) return json(req, 400, { error: "Please agree to the Terms of Service for the new plan first." });
-    const accepted = requireAgreements(target, body.agreements);
+    const accepted = requireAgreements(target, body.agreements, body.agreementSignatures);
     const expected = Number(body.expectedChargeCents);
     if (!Number.isFinite(expected)) return json(req, 400, { error: "Please review the amount first." });
     if (Math.abs(p.charge_today_cents - expected) > 1) {

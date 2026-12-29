@@ -1,5 +1,6 @@
 // POST {kind: "plan" | "item", id, returnTo?, agreements?} from a signed-in member → {url} of a Stripe Checkout page.
 // agreements is {agreementId: version} for a plan that needs an extra agreement (a waiver); it is checked and saved here.
+// agreementSignatures is {agreementId: typed full name} for an agreement signed with a typed name; saved with it.
 // Plans: a recurring subscription. Items: a one-time payment (workshop, recording, session).
 // The old body {plan} is still accepted while an older site build is live.
 // Returns {enabled: false} when online payment isn't on for this member yet (no key, or a test key and the member
@@ -53,7 +54,7 @@ Deno.serve(async (req) => {
     if (!target.lookup_key) return json(req, 503, { error: "This isn't available for online payment yet. Please contact us." });
 
     // A plan with a waiver: every one must be ticked, at its current version, before anything else happens.
-    const accepted = kind === "plan" ? requireAgreements(target as Plan, body.agreements) : [];
+    const accepted = kind === "plan" ? requireAgreements(target as Plan, body.agreements, body.agreementSignatures) : [];
 
     if (!billingEnabledFor(user.email)) {
       if (accepted.length) await recordAgreements(user.id, target as Plan, accepted, "checkout");

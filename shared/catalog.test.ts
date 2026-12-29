@@ -50,6 +50,21 @@ describe("hidden plans and agreements", () => {
     const { AGREEMENT_TEXT } = await import("../client/src/lib/agreements");
     for (const a of CATALOG.agreements ?? []) expect(AGREEMENT_TEXT[a.id]?.length, a.id).toBeGreaterThan(0);
   });
+
+  it("has clause boxes and no unfilled blanks in an agreement signed with a typed name", async () => {
+    const { AGREEMENT_TEXT, SIGNATURE_STATEMENT } = await import("../client/src/lib/agreements");
+    expect(SIGNATURE_STATEMENT).toBeTruthy();
+    const signedOnes = (CATALOG.agreements ?? []).filter((a) => a.signature === "typed-name");
+    expect(signedOnes.map((a) => a.id)).toContain("custom-training-waiver");
+    for (const a of signedOnes) {
+      const sections = AGREEMENT_TEXT[a.id];
+      expect(sections.some((s) => s.ack), a.id).toBe(true);
+      expect(sections.some((s) => s.emphasis), a.id).toBe(true);
+      expect(new Set(sections.map((s) => s.title)).size, a.id).toBe(sections.length);
+      for (const s of sections) expect(`${s.title} ${s.body} ${s.ack ?? ""}`, s.title).not.toMatch(/\[[A-Z ()]+\]|placeholder/i);
+      expect(a.version, a.id).not.toMatch(/placeholder/i);
+    }
+  });
 });
 
 describe("edge function copy", () => {

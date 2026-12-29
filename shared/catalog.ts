@@ -31,6 +31,9 @@ export interface Agreement {
   id: string;
   title: string;
   version: string;
+  /** "typed-name": the member reads the whole text, ticks its clause boxes and types their full legal name to sign;
+      the name is saved with the acceptance. Without it, one tick box is the acceptance. */
+  signature?: "typed-name";
 }
 
 export interface Item {
