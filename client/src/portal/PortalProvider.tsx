@@ -130,7 +130,14 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
       if (checkoutBusy.current) return;
       checkoutBusy.current = true;
       try {
-        const res = await data.call<{ enabled: boolean; url?: string }>("checkout", { kind: "plan", id: planId, returnTo: returnTo ?? config.site.accountPath });
+        // `plan` as well as `kind`/`id`: the billing-checkout deployed before this PR reads `plan` only, so checkout
+        // keeps working between merging this and redeploying the functions.
+        const res = await data.call<{ enabled: boolean; url?: string }>("checkout", {
+          plan: planId,
+          kind: "plan",
+          id: planId,
+          returnTo: returnTo ?? config.site.accountPath,
+        });
         if (res.enabled && res.url) {
           window.location.assign(res.url);
           return;
@@ -328,4 +335,3 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
     </PortalContext.Provider>
   );
 }
-
