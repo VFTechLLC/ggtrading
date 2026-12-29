@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
     if (!user) return json(req, 401, { error: "Please sign in first." });
 
     const { data: row } = await serviceClient().from("billing_customers").select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
-    if (!row?.stripe_customer_id) return json(req, 404, { error: "There's no billing account yet. Choose Pro or Elite first." });
+    if (!row?.stripe_customer_id) return json(req, 404, { error: "There's no billing account yet. Choose a paid plan first." });
 
     // Only send people back to our own site.
     const origin = siteOrigin(req);
