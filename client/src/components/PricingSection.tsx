@@ -1,5 +1,5 @@
 /* GG Trading Pricing / Membership Section
-   Design: four tiers on true black — brushed-silver headline, hairline cards, ice-blue glow on Elite Plus.
+   Design: four tiers on near-black — hero font headline, faint violet hairline cards, bright violet outline on Elite Plus.
    Prices come from shared/prices.json. Red is NOT used here — only on loss/risk labels elsewhere.
    Layout: 1 column on phones, 2 on tablets, 4 across on desktop. */
 
@@ -8,8 +8,8 @@ import type { Plan } from "@/lib/supabase";
 import { formatAmount, planPrice } from "@shared/prices";
 import type { ReactNode } from "react";
 
-const SILVER = "#b9bcc4";
-const ICE = "#a9c4f5";
+const SILVER = "#c9c2e6";
+const ICE = "#b7a3ff";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -99,27 +99,27 @@ const Coin = () => (
 
 /* Cut diamond that crowns the Elite Plus card. */
 const Diamond = () => (
-  <svg viewBox="0 0 160 124" className="w-full h-full drop-shadow-[0_0_22px_rgba(150,190,255,0.55)]" aria-hidden>
+  <svg viewBox="0 0 160 124" className="w-full h-full drop-shadow-[0_0_22px_rgba(150,110,255,0.6)]" aria-hidden>
     <defs>
       <linearGradient id="gg-gem-a" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#ffffff" />
-        <stop offset="1" stopColor="#9fc0f4" />
+        <stop offset="1" stopColor="#b79cff" />
       </linearGradient>
       <linearGradient id="gg-gem-b" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#dbe8ff" />
-        <stop offset="1" stopColor="#5f86c9" />
+        <stop offset="0" stopColor="#e3d8ff" />
+        <stop offset="1" stopColor="#6d47d9" />
       </linearGradient>
     </defs>
-    <g stroke="#f3f8ff" strokeOpacity="0.8" strokeWidth="0.8" strokeLinejoin="round">
+    <g stroke="#f6f1ff" strokeOpacity="0.8" strokeWidth="0.8" strokeLinejoin="round">
       <path d="M40 6h80l34 34H6L40 6Z" fill="url(#gg-gem-a)" />
-      <path d="M40 6 58 40H6L40 6Z" fill="#cfe0fb" />
-      <path d="M120 6 102 40h52L120 6Z" fill="#b5cdf5" />
-      <path d="M40 6h80L102 40H58L40 6Z" fill="#f6faff" />
+      <path d="M40 6 58 40H6L40 6Z" fill="#ddd0ff" />
+      <path d="M120 6 102 40h52L120 6Z" fill="#c4b0fb" />
+      <path d="M40 6h80L102 40H58L40 6Z" fill="#f8f4ff" />
       <path d="M80 6 58 40h44L80 6Z" fill="#ffffff" />
       <path d="M6 40h148L80 120 6 40Z" fill="url(#gg-gem-b)" />
-      <path d="M6 40h52l22 80L6 40Z" fill="#8fb0e8" />
-      <path d="M154 40h-52L80 120l74-80Z" fill="#6f95d6" />
-      <path d="M58 40h44L80 120 58 40Z" fill="#e4eeff" />
+      <path d="M6 40h52l22 80L6 40Z" fill="#9a7cf0" />
+      <path d="M154 40h-52L80 120l74-80Z" fill="#7a55e0" />
+      <path d="M58 40h44L80 120 58 40Z" fill="#efe8ff" />
     </g>
   </svg>
 );
@@ -181,30 +181,24 @@ const tiers: Tier[] = [
   },
 ];
 
-const condensed = { fontFamily: "'Barlow Condensed', 'Inter', sans-serif" };
-const grotesk = { fontFamily: "'Inter', sans-serif" };
+// Same faces as the hero: Space Grotesk for display, Inter for body.
+const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const body = { fontFamily: "'Inter', sans-serif" };
 
 export default function PricingSection() {
   const { join, plan: currentPlan } = useAuth();
 
   return (
-    <section id="pricing" className="relative bg-black py-16 sm:py-24 overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+    <section id="pricing" className="relative bg-[#04040c] py-16 sm:py-24 overflow-hidden">
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6]/35 to-transparent" />
 
       <div className="container relative z-10">
         <div className="text-center mb-16 sm:mb-24">
-          <h2
-            className="uppercase leading-[0.95] text-[clamp(3rem,10vw,7.5rem)] tracking-[0.01em] bg-clip-text text-transparent"
-            style={{
-              fontFamily: "'Anton', 'Space Grotesk', sans-serif",
-              backgroundImage: "linear-gradient(180deg, #ffffff 0%, #e9eaee 38%, #a3a6ae 62%, #d7d9de 100%)",
-              filter: "drop-shadow(0 0 28px rgba(255,255,255,0.12))",
-            }}
-          >
-            Choose Your Edge
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight text-white" style={display}>
+            Choose Your Plan
           </h2>
-          <div className="mx-auto mt-5 sm:mt-7 h-[3px] w-40 sm:w-56 rounded-full bg-gradient-to-r from-transparent via-white/55 to-transparent" />
-          <p className="mt-6 sm:mt-8 text-sm sm:text-xl uppercase tracking-[0.28em] text-white/60 font-medium" style={condensed}>
+          <div className="mx-auto mt-5 sm:mt-7 h-[2px] w-40 sm:w-56 rounded-full bg-gradient-to-r from-transparent via-[#a070ff]/70 to-transparent" />
+          <p className="mt-6 sm:mt-8 text-xs sm:text-sm uppercase tracking-[0.28em] text-white/55 font-medium" style={body}>
             Four tiers. One mission. Your edge.
           </p>
         </div>
@@ -213,10 +207,10 @@ export default function PricingSection() {
           {tiers.map((tier) => (
             <div
               key={tier.id}
-              className={`relative flex flex-col rounded-[5px] bg-[linear-gradient(180deg,#0b0c10_0%,#050608_100%)] px-6 pt-8 pb-6 ${
+              className={`relative flex flex-col rounded-xl bg-[linear-gradient(180deg,#0d0c1f_0%,#080816_100%)] px-6 pt-8 pb-6 ${
                 tier.glow
-                  ? "border border-[#a9c4f5]/80 shadow-[0_0_34px_rgba(120,165,255,0.28),inset_0_0_24px_rgba(120,165,255,0.07)]"
-                  : "border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                  ? "border-2 border-[#a070ff] shadow-[0_0_36px_rgba(139,92,246,0.38),inset_0_0_24px_rgba(139,92,246,0.08)]"
+                  : "border border-[#8b5cf6]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               }`}
             >
               {tier.ornament === "coin" && (
@@ -232,33 +226,33 @@ export default function PricingSection() {
 
               <div className={`flex items-center justify-center gap-4 ${tier.ornament ? "pt-5" : ""}`} style={{ color: tier.accent }}>
                 {tier.icon}
-                <span className="text-[1.7rem] font-extrabold uppercase tracking-[0.04em] text-white" style={grotesk}>
+                <span className="text-2xl font-bold uppercase tracking-[0.04em] text-white" style={display}>
                   {tier.name}
                 </span>
               </div>
 
-              <div className={`h-px bg-white/15 ${tier.ornament ? "mt-4" : "mt-6"}`} />
+              <div className={`h-px bg-[#8b5cf6]/20 ${tier.ornament ? "mt-4" : "mt-6"}`} />
 
               <div className="flex items-baseline gap-2 py-5 pl-2">
-                <span className="text-[3.4rem] leading-none font-extrabold tracking-tight text-white" style={grotesk}>
+                <span className="text-[3.4rem] leading-none font-extrabold tracking-tight text-white" style={display}>
                   {formatAmount(planPrice(tier.id).amount)}
                 </span>
-                <span className="text-xl text-white/75" style={condensed}>
+                <span className="text-base text-white/60" style={body}>
                   /month
                 </span>
               </div>
 
-              <div className="h-px bg-white/15" />
+              <div className="h-px bg-[#8b5cf6]/20" />
 
               <ul className="flex flex-col gap-4 pt-6 pb-8 flex-1">
                 {tier.spotlight && (
-                  <li className="flex items-center gap-3.5 text-[1.22rem] leading-tight font-semibold text-white" style={condensed}>
+                  <li className="flex items-center gap-3.5 text-[0.95rem] leading-snug font-semibold text-white" style={body}>
                     <CoinDot color={tier.accent} />
                     {tier.spotlight}
                   </li>
                 )}
                 {tier.features.map((feature, i) => (
-                  <li key={feature} className="flex items-center gap-3.5 text-[1.22rem] leading-tight text-white/80" style={condensed}>
+                  <li key={feature} className="flex items-center gap-3.5 text-[0.95rem] leading-snug text-white/75" style={body}>
                     {tier.discordLast && i === tier.features.length - 1 ? <DiscordDot color={tier.accent} /> : <CheckDot color={tier.accent} />}
                     {feature}
                   </li>
@@ -268,12 +262,12 @@ export default function PricingSection() {
               <button
                 type="button"
                 onClick={() => void join(tier.id)}
-                className={`w-full h-[4.25rem] rounded-[4px] text-xl font-semibold uppercase tracking-[0.16em] transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.62_0.22_292)] ${
+                className={`w-full h-14 rounded-lg text-sm font-bold uppercase tracking-[0.12em] transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.62_0.22_292)] ${
                   tier.glow
-                    ? "border border-[#a9c4f5]/80 bg-[#070a12] text-[#a9c4f5] shadow-[0_0_18px_rgba(120,165,255,0.22)] hover:bg-[#a9c4f5]/12 hover:shadow-[0_0_26px_rgba(120,165,255,0.4)]"
-                    : "border border-white/20 bg-[#08090c] hover:border-white/45 hover:bg-white/[0.06]"
+                    ? "bg-[#7c4dff] text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:bg-[#8f66ff] hover:shadow-[0_0_28px_rgba(139,92,246,0.55)]"
+                    : "border border-[#8b5cf6]/30 bg-[#0a0a1a] hover:border-[#a070ff]/70 hover:bg-[#8b5cf6]/10"
                 }`}
-                style={{ ...condensed, color: tier.glow ? undefined : tier.accent === ICE ? ICE : "#ffffff" }}
+                style={{ ...display, color: tier.glow ? undefined : tier.accent === ICE ? ICE : "#ffffff" }}
               >
                 {currentPlan === tier.id ? "Your plan" : tier.cta}
               </button>
@@ -286,7 +280,7 @@ export default function PricingSection() {
         </p>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6]/25 to-transparent" />
     </section>
   );
 }
