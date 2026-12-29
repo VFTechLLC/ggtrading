@@ -212,6 +212,9 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
   useEffect(() => {
     void data.getSession().then((session) => {
       const u = session?.user ?? null;
+      // refresh() reads userRef, which otherwise only updates on the next render: without this line the first load
+      // ran as "nobody signed in" and a signed-in member saw the Log in prompt until some later refresh.
+      userRef.current = u;
       setUser(u);
       void refresh().then((s) => {
         if (u && s.kind === "pending") void onSignedIn(u);
@@ -219,6 +222,7 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
     });
     const off = data.onAuthChange((event, session) => {
       const u = session?.user ?? null;
+      userRef.current = u;
       setUser(u);
       if (event === "SIGNED_OUT") {
         setState({ kind: "anon" });

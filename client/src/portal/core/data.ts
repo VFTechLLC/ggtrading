@@ -30,6 +30,15 @@ export function supabasePortalData(
       return (data as Profile | null) ?? null;
     },
 
+    async updateName(userId, name) {
+      // The sign-in record is what the site shows; it also tells every open tab (USER_UPDATED).
+      const { error } = await supabase.auth.updateUser({ data: { full_name: name } });
+      if (error) throw new PortalError("Couldn't save your name. Please try again.", 400);
+      // Keep the profile row in step for emails and support. Needs the full_name grant (migration 20261229000000);
+      // until that is run this write is refused and the name above still shows.
+      await supabase.from("profiles").update({ full_name: name }).eq("id", userId);
+    },
+
     async saveTerms(userId, version) {
       await supabase.from("profiles").update({ terms_version: version, terms_accepted_at: new Date().toISOString() }).eq("id", userId);
     },

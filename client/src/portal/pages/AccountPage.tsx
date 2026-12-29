@@ -256,12 +256,60 @@ function BillingHistory() {
 
 function AccountDetails() {
   const { skin, user, config } = usePortal();
-  const profileName = (user?.metadata?.full_name as string | undefined) ?? (user?.metadata?.name as string | undefined) ?? "—";
+  const profileName = (user?.metadata?.full_name as string | undefined) ?? (user?.metadata?.name as string | undefined) ?? "";
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(profileName);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const next = name.trim().replace(/\s+/g, " ");
+    if (!user || !next) return toast.error("Please enter your name.");
+    if (next.length > 80) return toast.error("That name is too long.");
+    try {
+      setSaving(true);
+      await config.data.updateName(user.id, next);
+      setEditing(false);
+      toast.success("Name updated.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save your name. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className={skin.panel}>
-      <p className="font-semibold mb-3" style={skin.heading}>Account details</p>
+      <div className="flex items-center justify-between mb-3">
+        <p className="font-semibold" style={skin.heading}>Account details</p>
+        {!editing && (
+          <Button size="sm" variant="outline" className={skin.outlineButton} onClick={() => { setName(profileName); setEditing(true); }}>
+            Edit
+          </Button>
+        )}
+      </div>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-        <div><dt className={skin.muted}>Name</dt><dd>{profileName}</dd></div>
+        <div>
+          <dt className={skin.muted}>{editing ? <label htmlFor="account-name">Name</label> : "Name"}</dt>
+          <dd>
+            {editing ? (
+              <form className="mt-1 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                <input
+                  id="account-name"
+                  autoFocus
+                  autoComplete="name"
+                  maxLength={80}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="h-9 min-w-0 flex-1 rounded-md border border-white/20 bg-black/40 px-3 text-sm text-white outline-none focus:border-[oklch(0.62_0.22_292)]"
+                />
+                <Button type="submit" size="sm" className={skin.primaryButton} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+                <Button type="button" size="sm" variant="ghost" className="text-white/60 hover:text-white" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
+              </form>
+            ) : (
+              profileName || "—"
+            )}
+          </dd>
+        </div>
         <div><dt className={skin.muted}>Email</dt><dd>{user?.email}</dd></div>
         <div><dt className={skin.muted}>Sign-in</dt><dd>Google or email and password</dd></div>
         {config.site.supportEmail && <div><dt className={skin.muted}>Questions</dt><dd><a className="underline" href={`mailto:${config.site.supportEmail}`}>{config.site.supportEmail}</a></dd></div>}
@@ -269,3 +317,4 @@ function AccountDetails() {
     </div>
   );
 }
+
