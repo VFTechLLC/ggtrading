@@ -1,0 +1,48 @@
+name: Catalog check
+
+# shared/catalog.json is the single source of truth for plans and prices.
+# The edge functions read a copy (supabase/functions/_shared/catalog.json) because
+# `supabase functions deploy` only uploads supabase/functions/. This check fails any
+# pull request or push where the copy no longer matches, or the catalog tests fail.
+# Fix: run `pnpm sync:catalog` and commit both files.
+
+on:
+  pull_request:
+    paths:
+      - "shared/catalog*"
+      - "supabase/functions/_shared/catalog*"
+      - "scripts/sync-catalog.mjs"
+      - ".github/workflows/catalog-check.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "shared/catalog*"
+      - "supabase/functions/_shared/catalog*"
+      - "scripts/sync-catalog.mjs"
+      - ".github/workflows/catalog-check.yml"
+  workflow_dispatch:
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    name: Catalog copy and tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Function copy matches shared/catalog.json
+        run: pnpm check:catalog
+
+      - name: Catalog tests
+        run: pnpm vitest run shared/catalog.test.ts
