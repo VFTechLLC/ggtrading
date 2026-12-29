@@ -75,3 +75,16 @@ describe("edge function copy", () => {
     expect(CATALOG.version).toBeTruthy();
   });
 });
+
+describe("terms of service", () => {
+  it("has a real version, emphasised risk and liability sections, and no unfilled blanks", async () => {
+    const { TERMS_SECTIONS, TERMS_VERSION, TERMS_INCLUDING } = await import("../client/src/lib/terms");
+    expect(TERMS_VERSION).not.toMatch(/placeholder/i);
+    expect(TERMS_INCLUDING).toBeTruthy();
+    expect(new Set(TERMS_SECTIONS.map((s) => s.title)).size).toBe(TERMS_SECTIONS.length);
+    for (const title of ["4. RISK DISCLOSURE", "6. YOUR DECISIONS, ASSUMPTION OF RISK AND RELEASE", "17. DISCLAIMERS", "18. LIMITATION OF LIABILITY", "21. JURY TRIAL AND CLASS ACTION WAIVER"]) {
+      expect(TERMS_SECTIONS.find((s) => s.title === title)?.emphasis, title).toBe(true);
+    }
+    for (const s of TERMS_SECTIONS) expect(`${s.title} ${s.body}`, s.title).not.toMatch(/\[[A-Za-z ,;:()]+\]|placeholder/i);
+  });
+});

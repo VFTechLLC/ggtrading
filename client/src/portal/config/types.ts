@@ -169,7 +169,11 @@ export interface PortalConfig {
     /** Spam check; render it with `captcha`. */
     turnstile: boolean;
   };
-  terms: { version: string };
+  terms: {
+    version: string;
+    /** Ends "I agree to the Terms of Service, …" on every Terms tick box. Default: "including that all sales are final". */
+    including?: string;
+  };
   skin: PortalSkin;
   /** The spam-check widget (Cloudflare Turnstile for GG Trading). */
   Captcha?: ComponentType<{ onToken: (token: string) => void; resetKey?: number }>;

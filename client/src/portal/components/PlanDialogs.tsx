@@ -133,7 +133,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
               <Checkbox id="upgrade-terms" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5 border-white/30" />
               <span>
                 I agree to the{" "}
-                <a href={config.site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a> for {preview.to_name}.
+                <a href={config.site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a> for {preview.to_name}, {config.terms.including ?? "including that all sales are final"}.
               </span>
             </label>
             <AgreementChecks planId={planId} idPrefix="upgrade" value={signed} onChange={setSigned} className="mt-3" />

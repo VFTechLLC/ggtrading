@@ -1,5 +1,7 @@
 # GG Trading Terms of Service (prototype for review)
 
+> **Superseded on 29 Dec 2026.** The Terms now on the site are in `client/src/lib/terms.ts` (version `2026-12-29`, shown at `/terms`). They were written from this prototype for GGTrading LLC under Washington law with King County venue. This file is kept for its research notes. The open questions for the attorney about the live text are in "Review notes for version 2026-12-29" at the end.
+
 Version 1.0-prototype · 28 Dec 2026 · DRAFT, not in force. Written originally for GG Trading from the structure common to trading-education memberships and the required disclosures in 17 CFR 4.41 and California's Automatic Renewal Law. Nothing here is copied from another company's agreement. An attorney must review it before it replaces the placeholder at `/terms` (see "Review notes" at the end).
 
 Bracketed items are placeholders Kevin or the attorney fills in.
@@ -202,3 +204,20 @@ By creating an account or subscribing, you agree to these Terms. If you do not a
 6. **Washington.** Kevin's entity is in Washington; SB 5207 (subscription refunds) was proposed in 2025 and is not law. Watch it.
 7. **Discord removal without cause.** If a removal is "for cause", define it tightly so refund refusals hold up.
 8. **When approved:** set `TERMS_VERSION` in `client/src/lib/terms.ts` to the new version, replace `/terms` (`Terms.tsx`) with this text, and record acceptance at sign-up and per-plan at upgrade (the spec already stores both).
+
+---
+
+## Review notes for version 2026-12-29 (for Kevin, Brandon and the attorney, not part of the Terms)
+
+The live text is a draft and **has not been reviewed by a lawyer**. What changed from the prototype, and what the attorney should decide:
+
+1. **Statements about Brandon (section 3).** The Terms say Brandon Iwata is not licensed or registered, holds no professional certification in finance, investing or trading, has no formal education in those fields, and that the methods are GG Trading's own combination of publicly available strategies. Brandon must confirm each statement is true as written. It is published on his company's site.
+2. **Registration status (section 2.2).** The Terms state that nobody at GG Trading is registered with the SEC, CFTC, NFA or Washington DFI. Saying so does not settle whether registration is required. Selling trade ideas on futures for money falls within the commodity trading advisor definition; the exemption in 17 CFR 4.14(a)(9) covers standardized advice through media and does not cover advice given through personally interactive communications or tailored to a client. **The Elite and Elite Plus plans sell monthly and weekly 1-on-1 sessions with Brandon.** Section 2.5 limits those sessions to education about the method, but what happens in the sessions is what counts. This is the largest open legal question for the business. Ask about the Washington Securities Act (investment adviser) and Commodity Transaction Act as well.
+3. **Performance claims on the site.** The home page shows a 78.4% win rate, 10/12 profitable months and "12,400+ traders". Section 5 treats unlabelled results as hypothetical and carries the statement prescribed by 17 CFR 4.41(b)(1)(i), but that rule asks for the statement prominently and in immediate proximity to the figures, and every figure has to be supportable. The Terms do not fix a claim that cannot be backed up; that is also a Washington Consumer Protection Act exposure. Verify the section 5.2 wording against the eCFR word for word.
+4. **Release and liability limits (sections 6, 17, 18).** Washington enforces these only if conspicuous, not unconscionable and not against public policy; they cannot cover fraud, gross negligence or intentional misconduct, and a damages cap in a consumer contract was held to violate public policy under the Consumer Protection Act in *Riley v. Iron Gate Self Storage* (Wash. Ct. App. 2017). The carve-outs in 6.4 and 18.3 are there for that reason. Confirm the cap (greater of 12 months' fees or US$100) and the indemnity in section 19.
+5. **Disputes (sections 20 and 21).** The prototype used arbitration. The live text uses King County courts, a small-claims option, a jury and class waiver, and a one-year time limit. Decide between courts and arbitration; a class waiver outside arbitration is weaker, and the one-year limit and jury waiver may not hold for consumer claims.
+6. **Tick box, not signature.** Acceptance of the Terms stays a tick box (clickwrap) at sign-up, at first checkout and at each upgrade, with the version saved. The box now names the risk disclosure, the liability limits and the no-refund rule. The typed-name signature is kept for the Custom Training Waiver only, where a physical-injury release is at stake.
+7. **Members who accepted the placeholder.** Accounts created before this version have `terms_version = placeholder-2026-10-31`. Nothing asks them to accept the new version unless they upgrade. Either email them under section 23.2 or add a prompt to accept on next sign-in.
+8. **Auto-renewal, refunds, California.** Unchanged from the prototype notes 3, 4 and 6 above.
+9. **Missing policies.** The footer lists a Privacy Policy, Risk Disclosure and Cookie Policy that do not exist yet. A privacy policy is needed in any case.
+10. **Entity details.** The Terms name "GGTrading LLC, doing business as GG Trading, King County, Washington". Confirm the registered name and add the business address the attorney wants shown.

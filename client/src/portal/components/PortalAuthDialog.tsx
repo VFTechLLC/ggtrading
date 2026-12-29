@@ -216,7 +216,7 @@ export default function PortalAuthDialog({
                   <span>
                     I agree to the{" "}
                     <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>
-                    , including that all sales are final. Needed to create an account.
+                    , {config.terms.including ?? "including that all sales are final"}. Needed to create an account.
                   </span>
                 </label>
                 {authOpts.google && (

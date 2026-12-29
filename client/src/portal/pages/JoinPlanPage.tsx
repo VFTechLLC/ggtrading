@@ -93,7 +93,7 @@ export default function JoinPlanPage({ planId, notFound, className = "container 
           <Checkbox id="join-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} className="mt-0.5 border-white/30" />
           <span>
             I agree to the{" "}
-            <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>, including that all sales are final.
+            <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>, {config.terms.including ?? "including that all sales are final"}.
           </span>
         </label>
         <AgreementChecks planId={target.id} idPrefix="join" value={signed} onChange={setSigned} />
