@@ -188,6 +188,23 @@
     border-radius: 0.75rem;
   }
 
+  /* ── Customer portal panels (near-black with violet hairlines, from the 2026-12 pricing design) ── */
+  .gg-portal-panel,
+  .gg-portal-panel-featured,
+  .gg-portal-panel-green,
+  .gg-portal-panel-red {
+    background: linear-gradient(180deg, #0d0c1f 0%, #080816 100%);
+    border-radius: 0.75rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .gg-portal-panel          { border: 1px solid rgb(139 92 246 / 0.25); }
+  .gg-portal-panel-green    { border: 1px solid rgb(74 222 128 / 0.35); }
+  .gg-portal-panel-red      { border: 1px solid rgb(248 113 113 / 0.4); }
+  .gg-portal-panel-featured {
+    border: 2px solid #a070ff;
+    box-shadow: 0 0 36px rgba(139, 92, 246, 0.38), inset 0 0 24px rgba(139, 92, 246, 0.08);
+  }
+
   /* ── Frosted glass hero box ── */
   .hero-glass {
     /* Solid-enough dark base so text is always readable */

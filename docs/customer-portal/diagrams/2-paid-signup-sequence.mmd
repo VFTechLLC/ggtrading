@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  actor V as Visitor
+  participant WEB as Website
+  participant SUPA as Supabase Auth
+  participant EF as Edge Functions
+  participant ST as Stripe
+
+  V->>WEB: Clicks Join Pro (signed out)
+  WEB->>WEB: Remember intent: plan pro
+  WEB-->>V: Create account dialog, Terms box ticked
+  V->>WEB: Email + password, Create account
+  WEB->>SUPA: signUp, metadata pending_plan = pro
+  SUPA-->>WEB: No session yet (confirmation on)
+  WEB-->>V: Check your email
+  V->>SUPA: Clicks the confirmation link
+  SUPA-->>WEB: Signed in, lands on /account?welcome=1
+  WEB->>WEB: Save Terms version to profile, read intent
+  WEB->>EF: billing-checkout, plan pro, returnTo
+  EF->>ST: Create Stripe customer, then Checkout session
+  EF-->>WEB: Checkout URL
+  WEB-->>V: Stripe Checkout page
+  V->>ST: Pays with card
+  ST-->>WEB: Back to returnTo?billing=success
+  ST->>EF: Webhook checkout.session.completed
+  EF->>ST: Re-read subscription (source of truth)
+  EF->>EF: Save subscriptions row, profiles.plan = pro
+  WEB->>WEB: Poll until the subscription row appears
+  WEB-->>V: Welcome to Pro, portal unlocked

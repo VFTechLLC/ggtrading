@@ -1,0 +1,187 @@
+/* Plan-state helpers shared by the billing functions and the webhook: the member's live subscription,
+   the plan-event log, and the "switch to a lower plan at period end" schedule.
+   Plans come only from the catalog (./catalog.ts); nothing here names a plan id. */
+
+import { serviceClient } from "./common.ts";
+import { findPlan, planByLookupKey, type Plan } from "./catalog.ts";
+import { HttpError, type StripeObject, stripe } from "./stripe.ts";
+
+export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
+
+export interface SubscriptionRow {
+  id: string;
+  user_id: string;
+  plan: string;
+  price_lookup_key: string;
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+}
+
+/** The member's live subscription row, newest first, or null. */
+export async function liveSubscriptionFor(userId: string): Promise<SubscriptionRow | null> {
+  const { data } = await serviceClient()
+    .from("subscriptions")
+    .select("id, user_id, plan, price_lookup_key, status, current_period_end, cancel_at_period_end")
+    .eq("user_id", userId)
+    .in("status", LIVE_STATUSES)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as SubscriptionRow | null) ?? null;
+}
+
+/** The member's subscription row by id, checked to belong to the member (404 otherwise). */
+export async function ownedSubscription(userId: string, subscriptionId: string): Promise<SubscriptionRow> {
+  if (!/^sub_[A-Za-z0-9]+$/.test(subscriptionId)) throw new HttpError(400, "Unknown subscription.");
+  const { data } = await serviceClient()
+    .from("subscriptions")
+    .select("id, user_id, plan, price_lookup_key, status, current_period_end, cancel_at_period_end")
+    .eq("id", subscriptionId)
+    .maybeSingle();
+  if (!data || data.user_id !== userId) throw new HttpError(404, "Unknown subscription.");
+  return data as SubscriptionRow;
+}
+
+export type PlanEvent =
+  | "subscribed"
+  | "upgraded"
+  | "downgraded"
+  | "cancelled"
+  | "resumed"
+  | "undo_downgrade"
+  | "downgrade_completed"
+  | "payment_failed"
+  | "payment_recovered"
+  | "purchased";
+
+export interface PlanEventInput {
+  userId: string;
+  subscriptionId?: string | null;
+  event: PlanEvent;
+  fromPlan?: string | null;
+  toPlan?: string | null;
+  reason?: string | null;
+  source: "member" | "webhook" | "staff" | "reconcile";
+  amountCents?: number | null;
+  effectiveAt?: string | null;
+  catalogVersion?: string | null;
+  /** Stripe object id (event, invoice, schedule or session). Same ref twice is written once. */
+  ref?: string | null;
+}
+
+/** Appends to plan_events (the CRM-facing change log). Never throws into the caller's flow. */
+export async function recordPlanEvent(e: PlanEventInput) {
+  const row = {
+    user_id: e.userId,
+    subscription_id: e.subscriptionId ?? null,
+    event: e.event,
+    from_plan: e.fromPlan ?? null,
+    to_plan: e.toPlan ?? null,
+    reason: e.reason ?? null,
+    source: e.source,
+    amount_cents: e.amountCents ?? null,
+    effective_at: e.effectiveAt ?? null,
+    catalog_version: e.catalogVersion ?? null,
+    ref: e.ref ?? null,
+  };
+  const db = serviceClient();
+  const { error } = e.ref
+    ? await db.from("plan_events").upsert(row, { onConflict: "ref", ignoreDuplicates: true })
+    : await db.from("plan_events").insert(row);
+  if (error) console.error("plan_events write failed:", error.message, row);
+}
+
+/** Active Stripe price id for a paid catalog plan, or 503 when stripe-sync hasn't made it yet. */
+export async function priceIdFor(plan: Plan): Promise<string> {
+  if (!plan.lookup_key) throw new HttpError(400, `${plan.name} doesn't need a payment.`);
+  const prices = await stripe("GET", "prices", { lookup_keys: [plan.lookup_key], active: "true", limit: 1 });
+  const price = prices.data?.[0];
+  if (!price) throw new HttpError(503, `${plan.name} isn't available for online payment yet. Please contact us.`);
+  return price.id as string;
+}
+
+export const planOf = (sub: StripeObject): Plan | undefined =>
+  planByLookupKey(sub.items?.data?.[0]?.price?.lookup_key) ?? findPlan(sub.metadata?.plan);
+
+/** Ends a subscription's pending schedule (if any) and marks the change released. */
+export async function releaseSchedule(userId: string, scheduleId: string | null | undefined, reason: string) {
+  if (!scheduleId) return;
+  try {
+    await stripe("POST", `subscription_schedules/${scheduleId}/release`);
+  } catch (err) {
+    // Already released or the subscription ended: nothing to undo.
+    console.warn(`release ${scheduleId} failed:`, err instanceof Error ? err.message : err);
+  }
+  await serviceClient()
+    .from("subscription_changes")
+    .update({ status: "released", updated_at: new Date().toISOString() })
+    .eq("stripe_schedule_id", scheduleId)
+    .eq("status", "pending");
+  void reason;
+}
+
+/**
+ * Downgrade: keep the current plan to the end of the paid period, then switch to `target`.
+ * Uses a Stripe subscription schedule (phase 1 = current price to period end, phase 2 = target after),
+ * so the member keeps every feature until then and the switch happens on Stripe's clock.
+ * Returns the effective date (ISO).
+ */
+export async function scheduleDowngrade(
+  row: SubscriptionRow,
+  target: Plan,
+  source: "member" | "staff",
+  reason?: string | null,
+): Promise<string> {
+  const sub = await stripe("GET", `subscriptions/${row.id}`);
+  if (sub.schedule) await releaseSchedule(row.user_id, sub.schedule as string, "replace");
+  const priceId = await priceIdFor(target);
+  const schedule = await stripe("POST", "subscription_schedules", { from_subscription: row.id });
+  const phase = schedule.phases?.[0];
+  const endSeconds = (phase?.end_date as number | undefined) ?? sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  if (!endSeconds) throw new HttpError(502, "Stripe didn't say when this plan renews. Please try again.");
+  const currentPrice = sub.items?.data?.[0]?.price?.id as string;
+  await stripe("POST", `subscription_schedules/${schedule.id}`, {
+    end_behavior: "release",
+    phases: [
+      { items: [{ price: currentPrice, quantity: 1 }], start_date: phase?.start_date, end_date: endSeconds, proration_behavior: "none" },
+      { items: [{ price: priceId, quantity: 1 }], proration_behavior: "none" },
+    ],
+    metadata: { gg_user_id: row.user_id, to_plan: target.id },
+  });
+  const effectiveAt = new Date(endSeconds * 1000).toISOString();
+  const db = serviceClient();
+  await db.from("subscription_changes").upsert(
+    {
+      subscription_id: row.id,
+      user_id: row.user_id,
+      from_plan: row.plan,
+      to_plan: target.id,
+      stripe_schedule_id: schedule.id,
+      effective_at: effectiveAt,
+      status: "pending",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "subscription_id" },
+  );
+  await recordPlanEvent({
+    userId: row.user_id,
+    subscriptionId: row.id,
+    event: "downgraded",
+    fromPlan: row.plan,
+    toPlan: target.id,
+    reason: reason ?? null,
+    source,
+    effectiveAt,
+    ref: `schedule:${schedule.id}`,
+  });
+  return effectiveAt;
+}
+
+/** A short, safe reason string: one of the cancel chips or "other:<text>" (max 500 characters). */
+export function cleanReason(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw) return null;
+  if (["too-expensive", "not-using", "missing-features", "other"].includes(raw)) return raw;
+  if (raw.startsWith("other:")) return `other:${raw.slice(6).trim().slice(0, 500)}`;
+  return null;
+}

@@ -1,11 +1,13 @@
-/* GG Trading Pricing / Membership Section
-   Design: four tiers on near-black — hero font headline, faint violet hairline cards, bright violet outline on Elite Plus.
-   Prices come from shared/prices.json. Red is NOT used here — only on loss/risk labels elsewhere.
-   Layout: 1 column on phones, 2 on tablets, 4 across on desktop. */
+/* GG Trading Pricing / Membership section (skin).
+   Design: four tiers on near-black — Space Grotesk headline, faint violet hairline cards, bright violet outline on the featured tier.
+   Everything written on a card (name, price, features, button text) comes from shared/catalog.json; this file only
+   holds the look: an icon, accent colour, ornament and glow per plan id, with a default for any new plan.
+   Each button follows the portal's plan rules (your plan / upgrade / switch on <date> / step down / keep), from
+   PlanButton in the portal kit. Red is NOT used here — only on loss/risk labels elsewhere. */
 
 import { useAuth } from "@/contexts/AuthContext";
-import type { Plan } from "@/lib/supabase";
-import { formatAmount, planPrice } from "@shared/prices";
+import { planName, PlanButton, type PlanState } from "@/portal";
+import { formatAmount, visiblePlans } from "@shared/catalog";
 import type { ReactNode } from "react";
 
 const SILVER = "#c9c2e6";
@@ -124,69 +126,39 @@ const Diamond = () => (
   </svg>
 );
 
-interface Tier {
-  id: Plan;
-  name: string;
+/* The look of each plan, by catalog id. A plan not listed here still gets a card: BarsIcon, silver, no ornament. */
+interface TierLook {
   icon: ReactNode;
-  /** The headline perk: shown first, in white, with a coin instead of a check. */
-  spotlight?: string;
-  features: string[];
-  /** The last feature gets the Discord mark instead of a check. */
-  discordLast?: boolean;
-  cta: string;
   accent: string;
+  /** Ice outline and glow, for the plan the site wants to lead with. */
   glow?: boolean;
   ornament?: "coin" | "diamond";
+  /** The last feature gets the Discord mark instead of a check. */
+  discordLast?: boolean;
 }
 
-const tiers: Tier[] = [
-  {
-    id: "free",
-    name: planPrice("free").name,
-    icon: <BarsIcon />,
-    features: ["Access to Free Resources", "Market Insights (Delayed)", "Basic Community Access", "Limited Tools"],
-    cta: "Get Started",
-    accent: SILVER,
-  },
-  {
-    id: "pro",
-    name: planPrice("pro").name,
-    icon: <TrendIcon />,
-    features: ["All Basic Features", "Real-Time Market Data", "Advanced Charting Tools", "Pro Watchlists & Alerts", "Priority Community Access"],
-    cta: "Go Pro",
-    accent: ICE,
-  },
-  {
-    id: "elite",
-    name: planPrice("elite").name,
-    icon: <ShieldStarIcon />,
-    spotlight: "Monthly 1-on-1 with Brandon",
-    features: ["All Pro Features", "Elite Market Analysis", "Advanced Risk Tools", "Private Discord Community"],
-    discordLast: true,
-    cta: "Join Elite",
-    accent: SILVER,
-    ornament: "coin",
-  },
-  {
-    id: "eliteplus",
-    name: planPrice("eliteplus").name,
-    icon: <CrownIcon />,
-    spotlight: "Weekly 1-on-1 with Brandon (4x/mo)",
-    features: ["All Elite Features", "Institutional Grade Analytics", "Custom Strategy Builder", "VIP Discord Community"],
-    discordLast: true,
-    cta: "Unlock Elite Plus",
-    accent: ICE,
-    glow: true,
-    ornament: "diamond",
-  },
-];
+const defaultLook: TierLook = { icon: <BarsIcon />, accent: SILVER };
+const looks: Record<string, TierLook> = {
+  free: { icon: <BarsIcon />, accent: SILVER },
+  pro: { icon: <TrendIcon />, accent: ICE },
+  elite: { icon: <ShieldStarIcon />, accent: SILVER, ornament: "coin", discordLast: true },
+  eliteplus: { icon: <CrownIcon />, accent: ICE, glow: true, ornament: "diamond", discordLast: true },
+};
 
 // Same faces as the hero: Space Grotesk for display, Inter for body.
 const display = { fontFamily: "'Space Grotesk', sans-serif" };
 const body = { fontFamily: "'Inter', sans-serif" };
 
+/** Signed-out footer line vs. one that tells a member where they stand. */
+function footerFor(state: PlanState) {
+  if (state.kind === "active" || state.kind === "past_due") return `You're on ${planName(state.plan)}. Changes and cancellation are on your account page.`;
+  if (state.kind === "on_plan" || state.kind === "pending") return `You're on ${planName(state.plan)}. Upgrade any time from here or your account page.`;
+  return "Sales are final. Cancel anytime from your account page; your plan runs to the end of the paid month.";
+}
+
 export default function PricingSection() {
-  const { join, plan: currentPlan } = useAuth();
+  const { state } = useAuth();
+  const plans = visiblePlans();
 
   return (
     <section id="pricing" className="relative bg-[#04040c] py-16 sm:py-24 overflow-hidden">
@@ -199,85 +171,83 @@ export default function PricingSection() {
           </h2>
           <div className="mx-auto mt-5 sm:mt-7 h-[2px] w-40 sm:w-56 rounded-full bg-gradient-to-r from-transparent via-[#a070ff]/70 to-transparent" />
           <p className="mt-6 sm:mt-8 text-xs sm:text-sm uppercase tracking-[0.28em] text-white/55 font-medium" style={body}>
-            Four tiers. One mission. Your edge.
+            {plans.length === 4 ? "Four" : plans.length} tiers. One mission. Your edge.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-5 xl:gap-x-8 gap-y-24 xl:gap-y-8 max-w-md sm:max-w-3xl xl:max-w-none mx-auto">
-          {tiers.map((tier) => (
-            <div
-              key={tier.id}
-              className={`relative flex flex-col rounded-xl bg-[linear-gradient(180deg,#0d0c1f_0%,#080816_100%)] px-6 pt-8 pb-6 ${
-                tier.glow
-                  ? "border-2 border-[#a070ff] shadow-[0_0_36px_rgba(139,92,246,0.38),inset_0_0_24px_rgba(139,92,246,0.08)]"
-                  : "border border-[#8b5cf6]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-              }`}
-            >
-              {tier.ornament === "coin" && (
-                <div className="pointer-events-none absolute -top-[4.25rem] left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-[30%] w-[6.5rem] h-[6.5rem]">
-                  <Coin />
-                </div>
-              )}
-              {tier.ornament === "diamond" && (
-                <div className="pointer-events-none absolute -top-[5.25rem] left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-[24%] w-[8.5rem] h-[6.6rem]">
-                  <Diamond />
-                </div>
-              )}
-
-              <div className={`flex items-center justify-center gap-4 ${tier.ornament ? "pt-5" : ""}`} style={{ color: tier.accent }}>
-                {tier.icon}
-                <span className="text-2xl font-bold uppercase tracking-[0.04em] text-white" style={display}>
-                  {tier.name}
-                </span>
-              </div>
-
-              <div className={`h-px bg-[#8b5cf6]/20 ${tier.ornament ? "mt-4" : "mt-6"}`} />
-
-              <div className="flex items-baseline gap-2 py-5 pl-2">
-                <span className="text-[3.4rem] leading-none font-extrabold tracking-tight text-white" style={display}>
-                  {formatAmount(planPrice(tier.id).amount)}
-                </span>
-                <span className="text-base text-white/60" style={body}>
-                  /month
-                </span>
-              </div>
-
-              <div className="h-px bg-[#8b5cf6]/20" />
-
-              <ul className="flex flex-col gap-4 pt-6 pb-8 flex-1">
-                {tier.spotlight && (
-                  <li className="flex items-center gap-3.5 text-[0.95rem] leading-snug font-semibold text-white" style={body}>
-                    <CoinDot color={tier.accent} />
-                    {tier.spotlight}
-                  </li>
-                )}
-                {tier.features.map((feature, i) => (
-                  <li key={feature} className="flex items-center gap-3.5 text-[0.95rem] leading-snug text-white/75" style={body}>
-                    {tier.discordLast && i === tier.features.length - 1 ? <DiscordDot color={tier.accent} /> : <CheckDot color={tier.accent} />}
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => void join(tier.id)}
-                className={`w-full h-14 rounded-lg text-sm font-bold uppercase tracking-[0.12em] transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.62_0.22_292)] ${
-                  tier.glow
-                    ? "bg-[#7c4dff] text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:bg-[#8f66ff] hover:shadow-[0_0_28px_rgba(139,92,246,0.55)]"
-                    : "border border-[#8b5cf6]/30 bg-[#0a0a1a] hover:border-[#a070ff]/70 hover:bg-[#8b5cf6]/10"
+          {plans.map((plan) => {
+            const lk = looks[plan.id] ?? defaultLook;
+            const [headline, ...rest] = plan.features;
+            return (
+              <div
+                key={plan.id}
+                className={`relative flex flex-col rounded-xl bg-[linear-gradient(180deg,#0d0c1f_0%,#080816_100%)] px-6 pt-8 pb-6 ${
+                  lk.glow
+                    ? "border-2 border-[#a070ff] shadow-[0_0_36px_rgba(139,92,246,0.38),inset_0_0_24px_rgba(139,92,246,0.08)]"
+                    : "border border-[#8b5cf6]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                 }`}
-                style={{ ...display, color: tier.glow ? undefined : tier.accent === ICE ? ICE : "#ffffff" }}
               >
-                {currentPlan === tier.id ? "Your plan" : tier.cta}
-              </button>
-            </div>
-          ))}
+                {lk.ornament === "coin" && (
+                  <div className="pointer-events-none absolute -top-[4.25rem] left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-[30%] w-[6.5rem] h-[6.5rem]">
+                    <Coin />
+                  </div>
+                )}
+                {lk.ornament === "diamond" && (
+                  <div className="pointer-events-none absolute -top-[5.25rem] left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-[24%] w-[8.5rem] h-[6.6rem]">
+                    <Diamond />
+                  </div>
+                )}
+
+                <div className={`flex items-center justify-center gap-4 ${lk.ornament ? "pt-5" : ""}`} style={{ color: lk.accent }}>
+                  {lk.icon}
+                  <span className="text-2xl font-bold uppercase tracking-[0.04em] text-white" style={display}>
+                    {plan.name}
+                  </span>
+                </div>
+
+                <div className={`h-px bg-[#8b5cf6]/20 ${lk.ornament ? "mt-4" : "mt-6"}`} />
+
+                <div className="flex items-baseline gap-2 py-5 pl-2">
+                  <span className="text-[3.4rem] leading-none font-extrabold tracking-tight text-white" style={display}>
+                    {formatAmount(plan.amount)}
+                  </span>
+                  {plan.amount > 0 && (
+                    <span className="text-base text-white/60" style={body}>
+                      /{plan.interval === "year" ? "year" : "month"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="h-px bg-[#8b5cf6]/20" />
+
+                <ul className="flex flex-col gap-4 pt-6 pb-8 flex-1">
+                  {plan.spotlight && headline && (
+                    <li className="flex items-center gap-3.5 text-[0.95rem] leading-snug font-semibold text-white" style={body}>
+                      <CoinDot color={lk.accent} />
+                      {headline}
+                    </li>
+                  )}
+                  {(plan.spotlight ? rest : plan.features).map((feature, i, all) => (
+                    <li key={feature} className="flex items-center gap-3.5 text-[0.95rem] leading-snug text-white/75" style={body}>
+                      {lk.discordLast && i === all.length - 1 ? <DiscordDot color={lk.accent} /> : <CheckDot color={lk.accent} />}
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                <PlanButton
+                  bare
+                  planId={plan.id}
+                  className={`w-full h-14 rounded-lg text-sm font-bold uppercase tracking-[0.12em] transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a070ff]/60`}
+                  style={display}
+                />
+              </div>
+            );
+          })}
         </div>
 
-        <p className="text-center text-xs text-white/30 mt-8 sm:mt-10">
-          Sales are final. Cancel anytime from your account page; your plan runs to the end of the paid month.
-        </p>
+        <p className="text-center text-xs text-white/30 mt-8 sm:mt-10">{footerFor(state)}</p>
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6]/25 to-transparent" />
