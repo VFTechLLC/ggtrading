@@ -1,11 +1,11 @@
 {
-  "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Colours belong to the skin (client/src/index.css), not here.",
-  "version": "2026-12-28.1",
+  "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Card look per plan is set here as named tokens, not colours: icon (bars | trend | shield-star | crown), accent (soft | bright: the tint of the icon and checks), ornament (coin | diamond | null: the piece that sits on top of the card), highlight (true = the bright outline and filled button; use it on one plan), spotlight (the headline perk, shown first with a coin; null for none). What each token looks like belongs to the skin (client/src/components/PricingCard.tsx and client/src/index.css), so a rebrand never touches this file.",
+  "version": "2026-12-28.2",
   "currency": "usd",
   "plans": [
     {
       "id": "free",
-      "name": "Free",
+      "name": "Basic",
       "tagline": "Start learning the system",
       "amount": 0,
       "interval": "month",
@@ -15,37 +15,41 @@
       "order": 1,
       "badge": null,
       "highlight": false,
-      "cta": "Get Started Free",
+      "icon": "bars",
+      "accent": "soft",
+      "ornament": null,
+      "spotlight": null,
+      "cta": "Get Started",
       "features": [
-        "Public Discord access",
-        "Weekly market newsletter",
-        "Intro to FVG & EMA strategy",
-        "YouTube trade review library",
-        "TradingView setup guide"
+        "Access to Free Resources",
+        "Market Insights (Delayed)",
+        "Basic Community Access",
+        "Limited Tools"
       ]
     },
     {
       "id": "pro",
       "name": "Pro",
       "tagline": "For serious futures traders",
-      "amount": 4900,
+      "amount": 7900,
       "interval": "month",
       "lookup_key": "gg_pro_monthly",
       "tax_code": "txcd_10000000",
       "visible": true,
       "order": 2,
-      "badge": "Most Popular",
-      "highlight": true,
-      "cta": "Join Pro",
+      "badge": null,
+      "highlight": false,
+      "icon": "trend",
+      "accent": "bright",
+      "ornament": null,
+      "spotlight": null,
+      "cta": "Go Pro",
       "features": [
-        "Everything in Free",
-        "Live MNQ & MES signal alerts",
-        "FVG + ORB setup notifications",
-        "EMA crossover entry/exit alerts",
-        "Private Discord signal channels",
-        "Live Kick & YouTube sessions",
-        "Micro contract sizing guidance",
-        "2:1 risk/reward trade plans"
+        "All Basic Features",
+        "Real-Time Market Data",
+        "Advanced Charting Tools",
+        "Pro Watchlists & Alerts",
+        "Priority Community Access"
       ]
     },
     {
@@ -60,16 +64,40 @@
       "order": 3,
       "badge": null,
       "highlight": false,
+      "icon": "shield-star",
+      "accent": "soft",
+      "ornament": "coin",
+      "spotlight": "Monthly 1-on-1 with Brandon",
       "cta": "Join Elite",
       "features": [
-        "Everything in Pro",
-        "1-on-1 sessions with Brandon (monthly)",
-        "Pre-market NQ/ES bias briefing (daily)",
-        "Bar Replay session recordings",
-        "Priority signal delivery",
-        "Exclusive Elite Discord tier",
-        "Prop firm evaluation guidance",
-        "White-glove onboarding"
+        "All Pro Features",
+        "Elite Market Analysis",
+        "Advanced Risk Tools",
+        "Private Discord Community"
+      ]
+    },
+    {
+      "id": "eliteplus",
+      "name": "Elite Plus",
+      "tagline": "Trade alongside Brandon, every week",
+      "amount": 39900,
+      "interval": "month",
+      "lookup_key": "gg_eliteplus_monthly",
+      "tax_code": "txcd_10000000",
+      "visible": true,
+      "order": 4,
+      "badge": null,
+      "highlight": true,
+      "icon": "crown",
+      "accent": "bright",
+      "ornament": "diamond",
+      "spotlight": "Weekly 1-on-1 with Brandon (4x/mo)",
+      "cta": "Unlock Elite Plus",
+      "features": [
+        "All Elite Features",
+        "Institutional Grade Analytics",
+        "Custom Strategy Builder",
+        "VIP Discord Community"
       ]
     }
   ],

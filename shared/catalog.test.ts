@@ -19,6 +19,15 @@ describe("catalog", () => {
     expect(new Set(paid).size).toBe(paid.length);
   });
 
+  it("uses only card tokens the skin can draw, and features one plan at most", () => {
+    for (const p of PLANS) {
+      if (p.icon) expect(["bars", "trend", "shield-star", "crown"], p.id).toContain(p.icon);
+      if (p.accent) expect(["soft", "bright"], p.id).toContain(p.accent);
+      if (p.ornament) expect(["coin", "diamond"], p.id).toContain(p.ornament);
+    }
+    expect(PLANS.filter((p) => p.visible && p.highlight).length).toBeLessThanOrEqual(1);
+  });
+
   it("has at most one visible zero-price plan", () => {
     expect(PLANS.filter((p) => p.visible && p.amount === 0).length).toBeLessThanOrEqual(1);
   });

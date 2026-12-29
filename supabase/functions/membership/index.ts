@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   // A paid member can't replace their subscription by picking Free; they cancel (or step down) first.
   const live = await liveSubscriptionFor(user.id);
   if (live && target.amount === 0) {
-    return json(req, 409, { error: "You have a paid plan. Cancel it on your account page to move to Free at the end of the month." });
+    return json(req, 409, { error: `You have a paid plan. Cancel it on your account page to move to ${target.name} at the end of the month.` });
   }
 
   const db = serviceClient();

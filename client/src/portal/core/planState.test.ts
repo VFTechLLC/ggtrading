@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Subscription } from "../config/types";
+import { PLANS, plan } from "@shared/catalog";
 import { planButtonFor, type PlanState } from "./planState";
 
 const sub = (plan: string, extra: Partial<Subscription> = {}): Subscription => ({
@@ -24,7 +25,7 @@ const active = (plan: string, extra: Partial<PlanState & { kind: "active" }> = {
 
 describe("planButtonFor (spec §2.1)", () => {
   it("signed-out: catalog CTA starts sign-up", () => {
-    expect(planButtonFor({ kind: "anon" }, "pro")).toMatchObject({ label: "Join Pro", action: "signup" });
+    expect(planButtonFor({ kind: "anon" }, "pro")).toMatchObject({ label: plan("pro").cta, action: "signup" });
     expect(planButtonFor({ kind: "anon" }, "free")).toMatchObject({ action: "signup" });
   });
 
@@ -36,7 +37,7 @@ describe("planButtonFor (spec §2.1)", () => {
   it("on Pro: your plan, step down, upgrade", () => {
     const s = active("pro");
     expect(planButtonFor(s, "pro")).toMatchObject({ label: "Your plan", disabled: true });
-    expect(planButtonFor(s, "free").label).toBe("Step down to Free");
+    expect(planButtonFor(s, "free").label).toBe(`Step down to ${plan("free").name}`);
     expect(planButtonFor(s, "elite").label).toBe("Upgrade to Elite");
   });
 
@@ -60,6 +61,6 @@ describe("planButtonFor (spec §2.1)", () => {
 
   it("a removed plan falls back to none, and every catalog plan still gets a button", () => {
     expect(planButtonFor({ kind: "none", removedPlan: "gold" }, "pro").action).toBe("checkout");
-    for (const id of ["free", "pro", "elite"]) expect(planButtonFor(active("elite"), id).label.length).toBeGreaterThan(0);
+    for (const id of PLANS.map((p) => p.id)) expect(planButtonFor(active("elite"), id).label.length).toBeGreaterThan(0);
   });
 });

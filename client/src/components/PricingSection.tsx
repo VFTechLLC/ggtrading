@@ -1,54 +1,57 @@
 /* GG Trading Pricing / Membership section (skin).
-   Cards come from shared/catalog.json (add or remove plans there; no code change). Each card's button follows the
-   portal's plan rules (your plan / upgrade / switch on <date> / step down / keep), from PlanButton in the portal kit. */
+   Cards come from shared/catalog.json: plans, prices, features and each card's look tokens. Add, remove or reprice a plan
+   there and this section follows; no code change. Each card's button follows the portal's plan rules
+   (your plan / upgrade / switch on <date> / step down / keep), from PlanButton in the portal kit. */
 
+import PricingCard from "@/components/PricingCard";
 import { useAuth } from "@/contexts/AuthContext";
-import { PlanCard } from "@/portal";
 import { findPlan, visiblePlans } from "@shared/catalog";
+
+const COUNT_WORDS = ["", "One tier", "Two tiers", "Three tiers", "Four tiers", "Five tiers", "Six tiers"];
 
 export default function PricingSection() {
   const { state } = useAuth();
   const plans = visiblePlans();
   const cols = Math.min(plans.length, 4);
+  const current = state.kind === "active" || state.kind === "past_due" || state.kind === "on_plan" ? findPlan(state.plan) : undefined;
   const onPaid = state.kind === "active" || state.kind === "past_due";
-  const onFree = state.kind === "on_plan";
+  const anyOrnament = plans.some((p) => p.ornament);
 
   return (
-    <section id="pricing" className="py-16 sm:py-24 relative bg-[oklch(0.09_0.03_265)]">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.48_0.26_292)/40%] to-transparent" />
-      <div className="absolute inset-0 neural-grid opacity-10" />
+    <section id="pricing" className="relative bg-[#04040c] py-16 sm:py-24 overflow-hidden">
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6]/35 to-transparent" />
 
       <div className="container relative z-10">
-        <div className="text-center mb-10 sm:mb-16 max-w-2xl mx-auto">
-          <span className="text-xs font-mono tracking-widest uppercase text-[oklch(0.62_0.22_292)] mb-3 block">Membership</span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-            Choose Your
-            <br />
-            <span className="gradient-text-violet-blue">Trading Edge</span>
+        <div className={`text-center ${anyOrnament ? "mb-16 sm:mb-24" : "mb-10 sm:mb-16"}`}>
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            Choose Your Plan
           </h2>
-          <p className="text-white/60 text-base sm:text-lg leading-relaxed">Transparent pricing. No hidden fees. Cancel anytime.</p>
+          <div className="mx-auto mt-5 sm:mt-7 h-[2px] w-40 sm:w-56 rounded-full bg-gradient-to-r from-transparent via-[#a070ff]/70 to-transparent" />
+          <p className="mt-6 sm:mt-8 text-xs sm:text-sm uppercase tracking-[0.28em] text-white/55 font-medium" style={{ fontFamily: "'Inter', sans-serif" }}>
+            {COUNT_WORDS[plans.length] ?? `${plans.length} tiers`}. One mission. Your edge.
+          </p>
         </div>
 
         <div
-          className={`grid grid-cols-1 gap-5 sm:gap-6 max-w-5xl mx-auto ${cols >= 2 ? "sm:grid-cols-2" : ""} ${cols >= 3 ? "lg:grid-cols-3" : ""} ${cols >= 4 ? "xl:grid-cols-4" : ""}`}
+          className={`grid grid-cols-1 gap-x-5 xl:gap-x-8 gap-y-24 xl:gap-y-8 max-w-md mx-auto ${cols >= 2 ? "sm:grid-cols-2 sm:max-w-3xl" : ""} ${
+            cols === 3 ? "xl:grid-cols-3 xl:max-w-5xl" : ""
+          } ${cols >= 4 ? "xl:grid-cols-4 xl:max-w-none" : ""}`}
         >
           {plans.map((plan) => (
-            <div key={plan.id} className="text-white">
-              <PlanCard plan={plan} />
-            </div>
+            <PricingCard key={plan.id} plan={plan} />
           ))}
         </div>
 
-        <p className="text-center text-xs text-white/40 mt-6 sm:mt-8">
-          {onPaid
-            ? `You're on ${findPlan(state.kind === "active" || state.kind === "past_due" ? state.plan : null)?.name}. Changes and cancellation are on your account page.`
-            : onFree
-            ? "You're on Free. Upgrade any time from here or your account page."
+        <p className="text-center text-xs text-white/30 mt-8 sm:mt-10">
+          {current && onPaid
+            ? `You're on ${current.name}. Changes and cancellation are on your account page.`
+            : current
+            ? `You're on ${current.name}. Upgrade any time from here or your account page.`
             : "Sales are final. Cancel anytime from your account page; your plan runs to the end of the paid month."}
         </p>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.68_0.19_162)/30%] to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6]/25 to-transparent" />
     </section>
   );
 }

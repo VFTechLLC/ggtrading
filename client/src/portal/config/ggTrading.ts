@@ -43,6 +43,7 @@ export const ggTradingPortal: PortalConfig = {
       free: { cta: white, check: "text-[oklch(0.68_0.19_162)]", chip: "bg-white/15 text-white" },
       pro: { cta: `${violet} font-bold cta-pulse`, check: "text-[oklch(0.62_0.22_292)]", chip: "bg-[oklch(0.48_0.26_292)/25%] text-[oklch(0.80_0.15_292)]" },
       elite: { cta: eliteBlue, check: "text-[oklch(0.65_0.18_258)]", chip: "bg-[oklch(0.50_0.22_258)/25%] text-[oklch(0.80_0.15_258)]", panel: "gg-panel-blue" },
+      eliteplus: { cta: `${violet} font-bold`, check: "text-[oklch(0.62_0.22_292)]", chip: "bg-[oklch(0.48_0.26_292)] text-white" },
       default: { cta: violet, check: "text-[oklch(0.62_0.22_292)]", chip: "bg-[oklch(0.48_0.26_292)/25%] text-[oklch(0.80_0.15_292)]" },
     },
   },

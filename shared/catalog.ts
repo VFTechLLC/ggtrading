@@ -4,6 +4,8 @@
 
 import raw from "./catalog.json";
 
+export type PlanIcon = "bars" | "trend" | "shield-star" | "crown";
+
 export interface Plan {
   id: string;
   name: string;
@@ -17,7 +19,16 @@ export interface Plan {
   visible: boolean;
   order: number;
   badge: string | null;
+  /** The featured plan: bright outline and filled button on its card. */
   highlight: boolean;
+  /** Card look, as named tokens the site's skin draws. All optional, so a plain catalog still renders. */
+  icon?: PlanIcon | null;
+  /** Tint of the icon and checks: "soft" or "bright". */
+  accent?: "soft" | "bright" | null;
+  /** The piece that sits on top of the card. */
+  ornament?: "coin" | "diamond" | null;
+  /** The headline perk, shown first on the card with a coin instead of a check. */
+  spotlight?: string | null;
   cta: string;
   features: string[];
 }
