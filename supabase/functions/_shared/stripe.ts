@@ -4,7 +4,8 @@
 // scripts/stripe-sync.mjs. Plan ids are validated against ./catalog.ts, never listed in code.
 //
 // Secrets (Supabase → Edge Functions → Secrets, never in the repo):
-//   STRIPE_SECRET_KEY      sk_test_… while testing, sk_live_… once the boss switches Stripe to live
+//   STRIPE_SECRET_KEY      sk_test_… while testing, sk_live_… once the boss switches Stripe to live. A restricted key
+//                          (rk_test_… / rk_live_…) works the same, as long as it has the permissions in docs/STRIPE-KEY.md.
 //   STRIPE_WEBHOOK_SECRET  whsec_… of the endpoint …/functions/v1/stripe-webhook
 //   BILLING_TEST_EMAILS    with a test key, only these members (comma-separated) get Checkout; everyone else keeps
 //                          today's flow (the plan is saved, no payment). Ignored with a live key.
@@ -32,12 +33,15 @@ export class StripeApiError extends HttpError {
 }
 
 const secretKey = () => Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+/** Full secret keys (sk_) and restricted keys (rk_) both count. */
+export const isLiveKey = (key: string) => key.startsWith("sk_live_") || key.startsWith("rk_live_");
+export const isTestKey = (key: string) => key.startsWith("sk_test_") || key.startsWith("rk_test_");
 
 /** Whether this member gets Stripe Checkout: always with a live key; with a test key only for BILLING_TEST_EMAILS. */
 export function billingEnabledFor(email: string | null | undefined) {
   const key = secretKey();
-  if (key.startsWith("sk_live_")) return true;
-  if (!key.startsWith("sk_test_") || !email) return false;
+  if (isLiveKey(key)) return true;
+  if (!isTestKey(key) || !email) return false;
   const testers = (Deno.env.get("BILLING_TEST_EMAILS") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   return testers.includes(email.toLowerCase());
 }
