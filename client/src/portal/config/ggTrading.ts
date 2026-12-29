@@ -8,11 +8,12 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { supabasePortalData } from "../core/data";
 import type { PortalConfig } from "./types";
 
-// Black / silver / ice, from the 2026-12 pricing design. These are the only colours in this file; the plans
-// themselves (names, prices, features) come from shared/catalog.json.
-const silver = "border border-white/20 bg-[#08090c] text-white hover:border-white/45 hover:bg-white/[0.06]";
-const iceGlow =
-  "border border-[#a9c4f5]/80 bg-[#070a12] text-[#a9c4f5] shadow-[0_0_18px_rgba(120,165,255,0.22)] hover:bg-[#a9c4f5]/[0.12] hover:shadow-[0_0_26px_rgba(120,165,255,0.4)]";
+// Near-black with violet hairlines and a solid violet featured button, from the 2026-12 pricing design on main
+// (PricingSection.tsx). These are the only colours in this file; the plans themselves (names, prices, features)
+// come from shared/catalog.json.
+const outline = "border border-[#8b5cf6]/30 bg-[#0a0a1a] text-white hover:border-[#a070ff]/70 hover:bg-[#8b5cf6]/10";
+const solid =
+  "bg-[#7c4dff] text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:bg-[#8f66ff] hover:shadow-[0_0_28px_rgba(139,92,246,0.55)]";
 
 export const ggTradingPortal: PortalConfig = {
   site: {
@@ -27,29 +28,28 @@ export const ggTradingPortal: PortalConfig = {
   auth: { password: true, google: true, turnstile: true },
   terms: { version: TERMS_VERSION },
   skin: {
-    dialog: "bg-[#0b0c10] border-white/20 text-white",
-    // Anton's "l" and "I" look alike ("Join" reads as "Joln"), so dialog and page headings use Barlow Condensed.
-    heading: { fontFamily: "'Barlow Condensed', 'Inter', sans-serif", fontWeight: 700, letterSpacing: "0.02em" },
-    primaryButton: `${iceGlow} font-semibold uppercase tracking-[0.08em]`,
+    dialog: "bg-[#0d0c1f] border-[#8b5cf6]/30 text-white",
+    heading: { fontFamily: "'Space Grotesk', sans-serif" },
+    primaryButton: `${solid} font-bold uppercase tracking-[0.08em]`,
     ghostButton: "text-white/60 hover:text-white hover:bg-white/5",
-    outlineButton: `${silver} font-semibold`,
-    googleButton: "bg-white text-[#06070a] hover:bg-white/90 font-semibold gap-2",
-    link: "text-[#a9c4f5] hover:text-white underline",
+    outlineButton: `${outline} font-semibold`,
+    googleButton: "bg-white text-[#0d0c1f] hover:bg-white/90 font-semibold gap-2",
+    link: "text-[#b7a3ff] hover:text-white underline",
     muted: "text-white/60",
-    // Portal-only panels in the pricing design's black / hairline / ice look (client/src/index.css). The site's own
-    // gg-panel / gg-panel-blue / gg-panel-green cards elsewhere are left as they are.
+    // Portal-only panels in the pricing design's look (client/src/index.css). The site's own gg-panel /
+    // gg-panel-blue / gg-panel-green cards elsewhere are left as they are.
     panel: "gg-portal-panel",
-    panelFeatured: "gg-portal-panel-ice",
+    panelFeatured: "gg-portal-panel-featured",
     successPanel: "gg-portal-panel-green text-white",
     warningPanel: "gg-portal-panel-red text-white",
-    badge: "bg-[#a9c4f5] text-[#06070a]",
+    badge: "bg-[#7c4dff] text-white",
     // Tier accents by catalog plan id; any plan not listed uses `default` (silver).
     tier: {
-      free: { cta: `${silver} text-white`, check: "text-[#b9bcc4]", chip: "bg-white/15 text-white" },
-      pro: { cta: `${silver} text-[#a9c4f5]`, check: "text-[#a9c4f5]", chip: "bg-[#a9c4f5]/20 text-[#a9c4f5]" },
-      elite: { cta: `${silver} text-white`, check: "text-[#b9bcc4]", chip: "bg-[#b9bcc4]/20 text-[#d9dbe0]" },
-      eliteplus: { cta: iceGlow, check: "text-[#a9c4f5]", chip: "bg-[#a9c4f5]/20 text-[#a9c4f5]", panel: "gg-portal-panel-ice" },
-      default: { cta: `${silver} text-white`, check: "text-[#b9bcc4]", chip: "bg-white/15 text-white" },
+      free: { cta: `${outline} text-white`, check: "text-[#c9c2e6]", chip: "bg-white/15 text-white" },
+      pro: { cta: `${outline} text-[#b7a3ff]`, check: "text-[#b7a3ff]", chip: "bg-[#8b5cf6]/25 text-[#cdbcff]" },
+      elite: { cta: `${outline} text-white`, check: "text-[#c9c2e6]", chip: "bg-[#c9c2e6]/20 text-[#e4def5]" },
+      eliteplus: { cta: solid, check: "text-[#b7a3ff]", chip: "bg-[#7c4dff]/40 text-[#e0d4ff]", panel: "gg-portal-panel-featured" },
+      default: { cta: `${outline} text-white`, check: "text-[#c9c2e6]", chip: "bg-white/15 text-white" },
     },
   },
   Captcha: Turnstile,
