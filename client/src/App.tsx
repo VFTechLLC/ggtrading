@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ScrollToHash from "./components/ScrollToHash";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Account from "./pages/Account";
@@ -30,6 +31,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <AuthProvider>
+            <ScrollToHash />
             <Router />
           </AuthProvider>
         </TooltipProvider>

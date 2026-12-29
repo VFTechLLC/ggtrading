@@ -326,3 +326,6 @@
     animation: candle-grow var(--duration, 2s) ease-out var(--delay, 0s) infinite alternate;
   }
 }
+
+/* In-page links land below the sticky header instead of under it. */
+section[id] { scroll-margin-top: 4rem; }
