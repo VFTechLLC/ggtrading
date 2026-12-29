@@ -54,6 +54,15 @@ const DiscordDot = ({ color }: { color: string }) => (
   </svg>
 );
 
+/* Small coin that marks the 1-on-1 with Brandon line. */
+const CoinDot = ({ color }: { color: string }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" className="flex-shrink-0 -mx-0.5" aria-hidden>
+    <circle cx="12" cy="12" r="11.5" fill={color} />
+    <circle cx="12" cy="12" r="9.2" fill="none" stroke="#06070a" strokeOpacity="0.45" strokeWidth="0.8" strokeDasharray="1 1.6" />
+    <path d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55L12 5.4Z" fill="#06070a" />
+  </svg>
+);
+
 /* Silver medallion that sits on the Elite card. */
 const Coin = () => (
   <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.9)]" aria-hidden>
@@ -119,6 +128,8 @@ interface Tier {
   id: Plan;
   name: string;
   icon: ReactNode;
+  /** The headline perk: shown first, in white, with a coin instead of a check. */
+  spotlight?: string;
   features: string[];
   /** The last feature gets the Discord mark instead of a check. */
   discordLast?: boolean;
@@ -149,7 +160,8 @@ const tiers: Tier[] = [
     id: "elite",
     name: planPrice("elite").name,
     icon: <ShieldStarIcon />,
-    features: ["All Pro Features", "Elite Market Analysis", "Advanced Risk Tools", "Monthly 1-on-1 Coaching", "Private Discord Community"],
+    spotlight: "Monthly 1-on-1 with Brandon",
+    features: ["All Pro Features", "Elite Market Analysis", "Advanced Risk Tools", "Private Discord Community"],
     discordLast: true,
     cta: "Join Elite",
     accent: SILVER,
@@ -159,7 +171,8 @@ const tiers: Tier[] = [
     id: "eliteplus",
     name: planPrice("eliteplus").name,
     icon: <CrownIcon />,
-    features: ["All Elite Features", "Institutional Grade Analytics", "Custom Strategy Builder", "Weekly 1-on-1 Coaching", "VIP Discord Community"],
+    spotlight: "Weekly 1-on-1 with Brandon (4x/mo)",
+    features: ["All Elite Features", "Institutional Grade Analytics", "Custom Strategy Builder", "VIP Discord Community"],
     discordLast: true,
     cta: "Unlock Elite Plus",
     accent: ICE,
@@ -238,6 +251,12 @@ export default function PricingSection() {
               <div className="h-px bg-white/15" />
 
               <ul className="flex flex-col gap-4 pt-6 pb-8 flex-1">
+                {tier.spotlight && (
+                  <li className="flex items-center gap-3.5 text-[1.22rem] leading-tight font-semibold text-white" style={condensed}>
+                    <CoinDot color={tier.accent} />
+                    {tier.spotlight}
+                  </li>
+                )}
                 {tier.features.map((feature, i) => (
                   <li key={feature} className="flex items-center gap-3.5 text-[1.22rem] leading-tight text-white/80" style={condensed}>
                     {tier.discordLast && i === tier.features.length - 1 ? <DiscordDot color={tier.accent} /> : <CheckDot color={tier.accent} />}
