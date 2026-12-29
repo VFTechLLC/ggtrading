@@ -21,3 +21,13 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.billing-change-plan]
+verify_jwt = false
+
+[functions.billing-resume]
+verify_jwt = false
+
+# Called by pg_cron / staff with RECONCILE_TOKEN, not by browsers.
+[functions.billing-reconcile]
+verify_jwt = false

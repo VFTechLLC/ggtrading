@@ -1,6 +1,13 @@
-// POST {subscription: "sub_…"} from its owner → cancels at the end of the paid period (no refunds, boss 2026-10-31).
-import { json, preflight, requestUser, serviceClient } from "../_shared/common.ts";
+// POST {subscription: "sub_…", reason?, stepDownTo?} from its owner.
+// Without stepDownTo: cancels at the end of the paid period (no refunds). The member keeps every feature until
+// current_period_end; then the webhook (or the daily reconcile) drops them to the zero-price plan.
+// With stepDownTo (a cheaper paid catalog plan): same timing, but switches to that plan at period end instead.
+// reason is one of the cancel chips (too-expensive, not-using, missing-features, other) or "other:<text>".
+
+import { json, preflight, requestUser } from "../_shared/common.ts";
+import { findPlan, rank } from "../_shared/catalog.ts";
 import { HttpError, saveSubscription, stripe } from "../_shared/stripe.ts";
+import { cleanReason, ownedSubscription, recordPlanEvent, scheduleDowngrade } from "../_shared/plans.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -9,20 +16,50 @@ Deno.serve(async (req) => {
     const user = await requestUser(req);
     if (!user) return json(req, 401, { error: "Please sign in first." });
 
-    let id = "";
+    let body: Record<string, unknown> = {};
     try {
-      id = String((await req.json()).subscription ?? "");
+      body = await req.json();
     } catch {
       // handled below
     }
-    if (!/^sub_[A-Za-z0-9]+$/.test(id)) return json(req, 400, { error: "Unknown subscription." });
+    const id = String(body.subscription ?? "");
+    const reason = cleanReason(body.reason);
+    const row = await ownedSubscription(user.id, id);
 
-    const { data: row } = await serviceClient().from("subscriptions").select("user_id").eq("id", id).maybeSingle();
-    if (row?.user_id !== user.id) return json(req, 404, { error: "Unknown subscription." });
+    if (body.stepDownTo !== undefined && body.stepDownTo !== null && body.stepDownTo !== "") {
+      const target = findPlan(String(body.stepDownTo));
+      if (!target || target.amount <= 0 || rank(target.id) >= rank(row.plan)) {
+        return json(req, 400, { error: "Choose a lower plan to step down to." });
+      }
+      const effectiveAt = await scheduleDowngrade(row, target, "member", reason);
+      await recordPlanEvent({
+        userId: user.id,
+        subscriptionId: id,
+        event: "cancelled",
+        fromPlan: row.plan,
+        toPlan: target.id,
+        reason,
+        source: "member",
+        effectiveAt,
+        ref: `cancel:${id}:${Date.now()}`,
+      });
+      return json(req, 200, { ok: true, effective_at: effectiveAt, to_plan: target.id });
+    }
 
     const sub = await stripe("POST", `subscriptions/${id}`, { cancel_at_period_end: "true" }, `gg-cancel-${id}`);
     await saveSubscription(sub);
-    return json(req, 200, { ok: true });
+    const effectiveAt = row.current_period_end;
+    await recordPlanEvent({
+      userId: user.id,
+      subscriptionId: id,
+      event: "cancelled",
+      fromPlan: row.plan,
+      reason,
+      source: "member",
+      effectiveAt,
+      ref: `cancel:${id}:${Date.now()}`,
+    });
+    return json(req, 200, { ok: true, effective_at: effectiveAt });
   } catch (err) {
     if (err instanceof HttpError) return json(req, err.status, { error: err.message });
     console.error("billing-cancel failed:", err);

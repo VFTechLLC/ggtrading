@@ -1,6 +1,7 @@
 // Stripe for GG Trading billing (spec approved 2026-10-31): hosted Checkout to subscribe, the hosted Customer Portal to
-// update a card or see invoices, and our own Cancel button. Plain fetch, no SDK. Prices are never typed here: each paid
-// plan in shared/prices.json is a Stripe price with the lookup key gg_<plan>_monthly, made by scripts/stripe-sync.mjs.
+// update a card or see invoices, and our own plan changes and Cancel. Plain fetch, no SDK. Prices are never typed here:
+// each paid plan (and one-time item) in shared/catalog.json is a Stripe price with the catalog's lookup key, made by
+// scripts/stripe-sync.mjs. Plan ids are validated against ./catalog.ts, never listed in code.
 //
 // Secrets (Supabase → Edge Functions → Secrets, never in the repo):
 //   STRIPE_SECRET_KEY      sk_test_… while testing, sk_live_… once the boss switches Stripe to live
@@ -10,24 +11,23 @@
 //
 // The GG Stripe account (created 2026-11) has Managed Payments on by default: Stripe picks the payment methods (set
 // them in the Stripe dashboard) and handles sales tax, and it needs API version 2025-03-31.basil or later.
-import { serviceClient } from "./common.ts";
+import { serviceClient, SITE_NAME } from "./common.ts";
+import { CATALOG, findPlan, planByLookupKey } from "./catalog.ts";
 
 const STRIPE_API = "https://api.stripe.com/v1/";
 const STRIPE_VERSION = "2025-03-31.basil";
-export const PAID_PLANS = ["pro", "elite", "eliteplus"] as const;
-export const PAID_PLAN_NAMES: Record<PaidPlan, string> = { pro: "Pro", elite: "Elite", eliteplus: "Elite Plus" };
-export type PaidPlan = (typeof PAID_PLANS)[number];
 export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
-
-export const lookupKey = (plan: PaidPlan) => `gg_${plan}_monthly`;
-export const planFromLookupKey = (key: string | null | undefined): PaidPlan | null => {
-  const plan = /^gg_([a-z]+)_monthly$/.exec(key ?? "")?.[1];
-  return (PAID_PLANS as readonly string[]).includes(plan ?? "") ? (plan as PaidPlan) : null;
-};
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
+  }
+}
+
+/** Stripe answered with an error; `code` is Stripe's error code (card_declined, incomplete_payment, ...). */
+export class StripeApiError extends HttpError {
+  constructor(status: number, message: string, readonly code: string | null) {
+    super(status, message);
   }
 }
 
@@ -75,7 +75,7 @@ export async function stripe(method: "GET" | "POST", path: string, params?: Reco
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     console.error("Stripe", method, path, res.status, body?.error?.type, body?.error?.code, body?.error?.message);
-    throw new HttpError(502, "Billing is temporarily unavailable. Please try again.");
+    throw new StripeApiError(502, "Billing is temporarily unavailable. Please try again.", body?.error?.code ?? null);
   }
   return body;
 }
@@ -134,12 +134,12 @@ export async function saveSubscription(sub: StripeObject) {
   const userId = await memberFor(sub.customer, sub.metadata?.gg_user_id);
   if (!userId) return null;
   const item = sub.items?.data?.[0];
-  const metadataPlan = (PAID_PLANS as readonly string[]).includes(sub.metadata?.plan) ? (sub.metadata.plan as PaidPlan) : null;
-  const plan = planFromLookupKey(item?.price?.lookup_key) ?? metadataPlan;
-  if (!plan) {
-    console.warn(`Subscription ${sub.id} has no GG plan price; not saved.`);
+  const catalogPlan = planByLookupKey(item?.price?.lookup_key) ?? findPlan(sub.metadata?.plan);
+  if (!catalogPlan) {
+    console.warn(`Subscription ${sub.id} has no catalog plan price; not saved.`);
     return null;
   }
+  const plan = catalogPlan.id;
   const periodEnd = sub.current_period_end ?? item?.current_period_end;
   const db = serviceClient();
   await db.from("subscriptions").upsert(
@@ -147,7 +147,7 @@ export async function saveSubscription(sub: StripeObject) {
       id: sub.id,
       user_id: userId,
       plan,
-      price_lookup_key: item?.price?.lookup_key ?? lookupKey(plan),
+      price_lookup_key: item?.price?.lookup_key ?? catalogPlan.lookup_key ?? "",
       status: sub.status,
       current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
       cancel_at_period_end: Boolean(sub.cancel_at_period_end),
@@ -191,6 +191,13 @@ export async function saveInvoice(invoiceId: string) {
     ({ data: sub } = await db.from("subscriptions").select("plan").eq("id", subscriptionId).maybeSingle());
   }
   const plan = (sub?.plan as string | undefined) ?? (details?.metadata?.plan as string | undefined);
+  // One-time purchases (mode "payment") have no subscription details; their item id rides on the invoice metadata.
+  const itemId = (inv.metadata?.item ?? details?.metadata?.item) as string | undefined;
+  const description = findPlan(plan)?.name
+    ? `${SITE_NAME} ${findPlan(plan)!.name} (${findPlan(plan)!.interval === "year" ? "yearly" : "monthly"})`
+    : itemId
+    ? (CATALOG.items.find((i) => i.id === itemId)?.name ?? "Purchase")
+    : (inv.lines?.data?.[0]?.description ?? SITE_NAME);
   const tax = (inv.total_taxes ?? []).reduce((sum: number, t: StripeObject) => sum + (t.amount ?? 0), 0);
   await db.from("invoices").upsert(
     {
@@ -198,7 +205,7 @@ export async function saveInvoice(invoiceId: string) {
       user_id: userId,
       subscription_id: subscriptionId,
       number: inv.number ?? null,
-      description: plan && plan in PAID_PLAN_NAMES ? `GG Trading ${PAID_PLAN_NAMES[plan as PaidPlan]} (monthly)` : (inv.lines?.data?.[0]?.description ?? "GG Trading"),
+      description,
       status: inv.status,
       currency: inv.currency ?? "usd",
       subtotal: inv.subtotal ?? 0,
