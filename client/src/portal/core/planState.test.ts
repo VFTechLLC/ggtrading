@@ -38,7 +38,11 @@ describe("planButtonFor (spec §2.1)", () => {
 
   it("on Pro: your plan, step down, upgrade", () => {
     const s = active("pro");
-    expect(planButtonFor(s, "pro")).toMatchObject({ label: "Your plan", disabled: true });
+    expect(planButtonFor(s, "pro")).toMatchObject({ label: "Current plan", disabled: true });
+    // A free member's own card is marked too, not offered as a choice.
+    const basic: PlanState = { kind: "on_plan", plan: "free" };
+    expect(planButtonFor(basic, "free")).toMatchObject({ label: "Current plan", action: "none", disabled: true });
+    expect(planButtonFor(basic, "pro")).toMatchObject({ action: "checkout", disabled: false });
     expect(planButtonFor(s, "free").label).toBe("Step down to Basic");
     expect(planButtonFor(s, "eliteplus").label).toBe("Upgrade to Elite Plus");
     expect(planButtonFor(s, "elite").label).toBe("Upgrade to Elite");

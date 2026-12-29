@@ -46,7 +46,7 @@ The portal is part of the existing GG Trading website. The header gets one new c
 
 The Overview shows the plan card first: plan name, price, next payment date, card on file, and the billing actions (Change plan, Manage payment methods, Cancel membership). Payment history is a plain table with receipt links, read from Stripe each time the page opens (AC-2). Failed payments put a banner on every page with an "Update card" button.
 
-Change plan is a single page with Basic, Pro, Elite and Elite Plus side by side. The current plan is marked "Your plan". A higher plan says "Upgrade now: you'll be charged the prorated difference today". A lower plan says "Switches to Basic on Jan 28, when your paid month ends". Cancel opens a short sheet: a "Stay on Pro?" offer first, then four optional reason chips (too expensive, not using it enough, missing features, other), then confirmation. No extra screens.
+Change plan is a single page with Basic, Pro, Elite and Elite Plus side by side. The current plan is marked "Current plan" with a green outline. A higher plan says "Upgrade now: you'll be charged the prorated difference today". A lower plan says "Switches to Basic on Jan 28, when your paid month ends". Cancel opens a short sheet: a "Stay on Pro?" offer first, then four optional reason chips (too expensive, not using it enough, missing features, other), then confirmation. No extra screens.
 
 ![Concept A: account overview and payment history inside the GG Trading site](/home/ubuntu/ggt-portal-concept/concept-a-account-desktop.png)
 

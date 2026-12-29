@@ -55,6 +55,10 @@ export async function loadPlanState(data: PortalData, userId: string | null, opt
   }
 }
 
+/** The plan a member is on right now (free or paid), for marking its card. A plan they picked but never paid for is not it. */
+export const currentPlanId = (state: PlanState): string | null =>
+  state.kind === "on_plan" || state.kind === "active" || state.kind === "past_due" ? state.plan : null;
+
 export type PlanAction =
   | "signup"
   | "checkout"
@@ -91,6 +95,7 @@ export function planButtonFor(state: PlanState, planId: string): PlanButtonInfo 
       return { label: target?.cta ?? `Join ${name}`, action: "signup", disabled: !target, variant: target?.highlight ? "primary" : "outline" };
     case "none":
     case "on_plan":
+      if (state.kind === "on_plan" && planId === state.plan) return { label: "Current plan", action: "none", disabled: true, variant: "outline" };
       if (tAmount > 0) return { label: `Upgrade to ${name}`, action: "checkout", disabled: false, variant: target?.highlight ? "primary" : "outline" };
       return { label: `Choose ${name}`, action: "free", disabled: false, variant: "outline" };
     case "pending":
@@ -102,7 +107,7 @@ export function planButtonFor(state: PlanState, planId: string): PlanButtonInfo 
       const sAmount = rank(state.plan);
       if (planId === state.plan) {
         if (state.cancelAtPeriodEnd) return { label: `Keep ${name}`, action: "keep", disabled: false, variant: "primary" };
-        return { label: "Your plan", action: "none", disabled: true, variant: "primary" };
+        return { label: "Current plan", action: "none", disabled: true, variant: "primary" };
       }
       if (state.change && planId === state.change.to_plan) {
         return { label: `Changing to ${planName(planId)} on ${fmt(state.change.effective_at)} · Undo`, action: "undo", disabled: false, variant: "outline" };

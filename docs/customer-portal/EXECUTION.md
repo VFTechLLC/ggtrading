@@ -106,7 +106,7 @@ Run with `BILLING_TEST_EMAILS` covering the test addresses. Card 4242 4242 4242 
 - [ ] T-1 Join Pro by email, confirm, pay: `/account` welcome state, PRO chip
 - [ ] T-2 Cancel on the Stripe page: "No charge…" message, Pro card says "Finish your Pro sign-up"
 - [ ] T-3 Join Elite with Google: Checkout for Elite, no second sign-up
-- [ ] T-4 Get Started Free: `profiles.plan = free`, Free card says "Your plan"
+- [ ] T-4 Get Started Free: `profiles.plan = free`, Free card says "Current plan" and is outlined green
 - [ ] T-5 Log in, no intent: lands on `/account`
 - [ ] T-6 Signed in after clicking Elite while on Pro: upgrade dialog, no Checkout
 - [ ] T-7 Pro member clicks Join Pro: "already on Pro", no Checkout

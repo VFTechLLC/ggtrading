@@ -6,7 +6,7 @@
    PlanButton in the portal kit. Red is NOT used here — only on loss/risk labels elsewhere. */
 
 import { useAuth } from "@/contexts/AuthContext";
-import { planName, PlanButton, type PlanState } from "@/portal";
+import { currentPlanId, planName, PlanButton, type PlanState } from "@/portal";
 import { formatAmount, visiblePlans } from "@shared/catalog";
 import type { ReactNode } from "react";
 
@@ -159,6 +159,7 @@ function footerFor(state: PlanState) {
 export default function PricingSection() {
   const { state } = useAuth();
   const plans = visiblePlans();
+  const current = currentPlanId(state);
 
   return (
     <section id="pricing" className="relative bg-[#04040c] py-16 sm:py-24 overflow-hidden">
@@ -179,15 +180,26 @@ export default function PricingSection() {
           {plans.map((plan) => {
             const lk = looks[plan.id] ?? defaultLook;
             const [headline, ...rest] = plan.features;
+            const isCurrent = current === plan.id;
             return (
               <div
                 key={plan.id}
                 className={`relative flex flex-col rounded-xl bg-[linear-gradient(180deg,#0d0c1f_0%,#080816_100%)] px-6 pt-8 pb-6 ${
-                  lk.glow
+                  isCurrent
+                    ? "border-2 border-[#22c55e] shadow-[0_0_30px_rgba(34,197,94,0.22),inset_0_0_22px_rgba(34,197,94,0.05)]"
+                    : lk.glow
                     ? "border-2 border-[#a070ff] shadow-[0_0_36px_rgba(139,92,246,0.38),inset_0_0_24px_rgba(139,92,246,0.08)]"
                     : "border border-[#8b5cf6]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                 }`}
               >
+                {isCurrent && (
+                  <span
+                    className="absolute -top-3.5 left-5 z-10 rounded-full bg-[#22c55e] px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[#04140a] shadow-[0_0_16px_rgba(34,197,94,0.45)]"
+                    style={display}
+                  >
+                    Current plan
+                  </span>
+                )}
                 {lk.ornament === "coin" && (
                   <div className="pointer-events-none absolute -top-[4.25rem] left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-[30%] w-[6.5rem] h-[6.5rem]">
                     <Coin />
