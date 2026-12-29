@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the GG Trading Stripe account match shared/prices.json (the one price file): one product per paid plan and one
+// Makes the GG Trading Stripe account match shared/catalog.json (the one plan file): one product per paid plan and one
 // active monthly price with the plan's lookup key (gg_pro_monthly, gg_elite_monthly), which is what Checkout charges.
 // A changed amount gets a new price that takes over the lookup key; existing subscribers keep theirs. Also sets the
 // Customer Portal: invoices, card/bank updates, and cancel at period end (no refunds).
@@ -18,7 +18,7 @@ const key = (args.includes("--key-file") && keyFile ? readFileSync(keyFile, "utf
 if (!key) throw new Error("No key: pass --key-file <path> or set STRIPE_SECRET_KEY.");
 if (!key.startsWith("sk_test_") && !(live && key.startsWith("sk_live_"))) throw new Error("Refusing a non-test key. Add --live only once Stripe is live.");
 
-const prices = JSON.parse(readFileSync(new URL("../shared/prices.json", import.meta.url), "utf8"));
+const prices = JSON.parse(readFileSync(new URL("../shared/catalog.json", import.meta.url), "utf8"));
 const site = "https://ggtrading.io";
 
 function formEncode(params, prefix = "", out = new URLSearchParams()) {
@@ -77,6 +77,37 @@ for (const plan of paid) {
       transfer_lookup_key: "true",
       tax_behavior: "exclusive",
       nickname: `${plan.name} monthly`,
+    });
+    if (current) await stripe("POST", `prices/${current.id}`, { active: "false" });
+  }
+}
+
+// One-time products (catalog "items"): one product and one active one-time price per item, same lookup-key rule.
+for (const it of prices.items.filter((i) => i.lookup_key)) {
+  const name = `GG Trading ${it.name}`;
+  let product = products.find((p) => p.metadata?.gg_item_id === it.id);
+  if (!product) {
+    say(`create product ${name}`);
+    if (apply) {
+      product = await stripe("POST", "products", { name, tax_code: it.tax_code ?? undefined, metadata: { gg_item_id: it.id } });
+      products.push(product);
+    }
+  }
+  const current = (await stripe("GET", "prices", { lookup_keys: [it.lookup_key], active: "true", limit: 1 })).data[0];
+  if (current && current.unit_amount === it.amount && current.currency === (it.currency ?? prices.currency) && !current.recurring) {
+    console.log(`ok      ${name}: $${it.amount / 100} one-time (${it.lookup_key})`);
+    continue;
+  }
+  say(`${current ? "replace" : "create "} ${name}: $${it.amount / 100} one-time${current ? ` (was $${current.unit_amount / 100})` : ""}`);
+  if (apply) {
+    await stripe("POST", "prices", {
+      product: product.id,
+      currency: it.currency ?? prices.currency,
+      unit_amount: it.amount,
+      lookup_key: it.lookup_key,
+      transfer_lookup_key: "true",
+      tax_behavior: "exclusive",
+      nickname: it.name,
     });
     if (current) await stripe("POST", `prices/${current.id}`, { active: "false" });
   }

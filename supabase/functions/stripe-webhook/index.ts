@@ -1,10 +1,12 @@
-// Stripe → us: subscription and invoice changes, signature-checked with STRIPE_WEBHOOK_SECRET.
-// Events can arrive late, twice or out of order, so each one re-reads the object from Stripe and saves it as it is now.
+// Stripe → us: subscription, schedule, invoice and one-time purchase changes, signature-checked with
+// STRIPE_WEBHOOK_SECRET. Events can arrive late, twice or out of order, so each one re-reads the object from Stripe
+// and saves it as it is now. Plan changes are also logged in plan_events (once per Stripe event id).
 // Endpoint: https://gbiribpgeolhwfsduluy.supabase.co/functions/v1/stripe-webhook (verify_jwt off: Stripe has no JWT).
-import { ADMIN_EMAIL, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
-import { HttpError, saveInvoice, saveSubscription, stripe, verifyWebhook } from "../_shared/stripe.ts";
 
-const PLAN_NAMES: Record<string, string> = { pro: "Pro", elite: "Elite" };
+import { ADMIN_EMAIL, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { findItem, findPlan, planByLookupKey } from "../_shared/catalog.ts";
+import { LIVE_STATUSES, HttpError, saveInvoice, saveSubscription, type StripeObject, stripe, verifyWebhook } from "../_shared/stripe.ts";
+import { recordPlanEvent } from "../_shared/plans.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -18,12 +20,24 @@ Deno.serve(async (req) => {
   if (!event?.id || !event.type) return json(req, 400, { error: "Invalid signature" });
 
   try {
-    const obj = event.data?.object ?? {};
+    const obj: StripeObject = event.data?.object ?? {};
     if (event.type === "checkout.session.completed" && typeof obj.subscription === "string") {
-      const userId = await saveSubscription(await stripe("GET", `subscriptions/${obj.subscription}`));
+      const userId = await handleSubscription(obj.subscription, event.type, event.id);
       if (userId) await welcome(userId, obj.metadata?.plan);
+    } else if (event.type === "checkout.session.completed" && obj.mode === "payment" && typeof obj.invoice === "string") {
+      // One-time item: the invoice is the receipt and shows in the payment history.
+      await saveInvoice(obj.invoice);
+      await handlePurchase(obj.invoice, obj.metadata?.item, event.id);
     } else if (event.type.startsWith("customer.subscription.") && typeof obj.id === "string") {
-      await saveSubscription(await stripe("GET", `subscriptions/${obj.id}`));
+      await handleSubscription(obj.id, event.type, event.id);
+    } else if (event.type.startsWith("subscription_schedule.") && typeof obj.id === "string") {
+      await handleSchedule(obj.id, event.id);
+    } else if (event.type === "invoice.payment_failed" && typeof obj.id === "string") {
+      await saveInvoice(obj.id);
+      await handlePaymentFailed(obj.id);
+    } else if (event.type === "invoice.paid" && typeof obj.id === "string") {
+      await saveInvoice(obj.id);
+      await handlePaymentRecovered(obj.id);
     } else if (event.type.startsWith("invoice.") && typeof obj.id === "string") {
       await saveInvoice(obj.id);
     }
@@ -36,12 +50,107 @@ Deno.serve(async (req) => {
   }
 });
 
+const catalogPlanOf = (sub: StripeObject) => planByLookupKey(sub.items?.data?.[0]?.price?.lookup_key) ?? findPlan(sub.metadata?.plan);
+
+/** Re-reads a subscription from Stripe, saves it, and logs subscribed / upgraded / downgrade_completed. */
+async function handleSubscription(id: string, eventType: string, eventId: string): Promise<string | null> {
+  const db = serviceClient();
+  const { data: before } = await db.from("subscriptions").select("plan, status").eq("id", id).maybeSingle();
+  const sub = await stripe("GET", `subscriptions/${id}`);
+  const userId = await saveSubscription(sub);
+  if (!userId) return null;
+  const now = catalogPlanOf(sub)?.id ?? null;
+  if (eventType === "customer.subscription.created") {
+    await recordPlanEvent({ userId, subscriptionId: id, event: "subscribed", toPlan: now, source: "webhook", ref: eventId, amountCents: sub.items?.data?.[0]?.price?.unit_amount ?? null });
+  } else if (before?.plan && now && before.plan !== now && LIVE_STATUSES.includes(sub.status)) {
+    const upgraded = (catalogPlanOf(sub)?.amount ?? 0) > (findPlan(before.plan)?.amount ?? 0);
+    await recordPlanEvent({
+      userId,
+      subscriptionId: id,
+      event: upgraded ? "upgraded" : "downgrade_completed",
+      fromPlan: before.plan,
+      toPlan: now,
+      source: "webhook",
+      ref: eventId,
+      effectiveAt: new Date().toISOString(),
+    });
+  } else if (eventType === "customer.subscription.deleted" && before?.plan && before.plan !== "free") {
+    // The paid plan ended (cancelled at period end) or the subscription lapsed.
+    await recordPlanEvent({ userId, subscriptionId: id, event: "downgrade_completed", fromPlan: before.plan, toPlan: "free", source: "webhook", ref: eventId });
+  }
+  return userId;
+}
+
+/** A subscription schedule changed: keep the pending change row in step and re-read its subscription. */
+async function handleSchedule(id: string, eventId: string) {
+  const schedule = await stripe("GET", `subscription_schedules/${id}`);
+  const status = schedule.status === "active" ? "pending" : schedule.status === "not_started" ? "pending" : "released";
+  await serviceClient()
+    .from("subscription_changes")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("stripe_schedule_id", id)
+    .neq("status", "applied");
+  if (typeof schedule.subscription === "string") {
+    await handleSubscription(schedule.subscription, "subscription_schedule.updated", `sched:${eventId}`);
+  }
+}
+
+/** invoice.payment_failed on a subscription invoice: one payment_failed per invoice. */
+async function handlePaymentFailed(invoiceId: string) {
+  const db = serviceClient();
+  const { data: inv } = await db.from("invoices").select("user_id, subscription_id, total").eq("id", invoiceId).maybeSingle();
+  if (!inv?.subscription_id) return;
+  await recordPlanEvent({
+    userId: inv.user_id as string,
+    subscriptionId: inv.subscription_id as string,
+    event: "payment_failed",
+    source: "webhook",
+    amountCents: inv.total as number,
+    ref: `failed:${invoiceId}`,
+  });
+}
+
+/** A paid invoice after a failed one clears the failure (once). */
+async function handlePaymentRecovered(invoiceId: string) {
+  const db = serviceClient();
+  const { data: inv } = await db.from("invoices").select("user_id, subscription_id").eq("id", invoiceId).maybeSingle();
+  if (!inv?.subscription_id) return;
+  const { data: failed } = await db.from("plan_events").select("id").eq("subscription_id", inv.subscription_id).eq("event", "payment_failed").limit(1).maybeSingle();
+  const { data: recovered } = await db.from("plan_events").select("id").eq("subscription_id", inv.subscription_id).eq("event", "payment_recovered").limit(1).maybeSingle();
+  if (!failed || recovered) return;
+  await recordPlanEvent({ userId: inv.user_id as string, subscriptionId: inv.subscription_id as string, event: "payment_recovered", source: "webhook", ref: `recovered:${invoiceId}` });
+}
+
+/** One-time item purchase: logs "purchased" with the item's feature flags in reason. */
+async function handlePurchase(invoiceId: string, itemId: string | undefined, eventId: string) {
+  const db = serviceClient();
+  const { data: inv } = await db.from("invoices").select("user_id, total").eq("id", invoiceId).maybeSingle();
+  if (!inv?.user_id) return;
+  const item = findItem(itemId);
+  await recordPlanEvent({
+    userId: inv.user_id as string,
+    event: "purchased",
+    toPlan: null,
+    reason: item ? `item:${item.id};grants:${item.grants.join(",")}` : null,
+    source: "webhook",
+    amountCents: inv.total as number,
+    ref: `purchase:${eventId}`,
+  });
+  const { data: profile } = await db.from("profiles").select("email, full_name").eq("id", inv.user_id).maybeSingle();
+  if (profile?.email && item) {
+    await sendEmails([
+      { template: "user", email: { to: profile.email, toName: (profile.full_name as string) ?? "", subject: `Your ${SITE_NAME} purchase: ${item.name}`, message: `Thanks for buying ${item.name}. Your receipt is on your account page: https://ggtrading.io/account` } },
+      { template: "admin", email: { to: ADMIN_EMAIL, subject: `${SITE_NAME} purchase: ${item.name}`, message: `${profile.full_name ?? profile.email} bought ${item.name}.`, replyTo: profile.email } },
+    ]);
+  }
+}
+
 /** Welcome email to the new paying member, and a notice to VF Tech. Best-effort. */
 async function welcome(userId: string, plan: string | undefined) {
   const { data: profile } = await serviceClient().from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
   if (!profile?.email) return;
   const name = (profile.full_name as string | null) ?? "";
-  const planName = PLAN_NAMES[plan ?? ""] ?? "paid";
+  const planName = findPlan(plan)?.name ?? "paid";
   await sendEmails([
     {
       template: "user",

@@ -1,0 +1,77 @@
+{
+  "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Colours belong to the skin (client/src/index.css), not here.",
+  "version": "2026-12-28.1",
+  "currency": "usd",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "tagline": "Start learning the system",
+      "amount": 0,
+      "interval": "month",
+      "lookup_key": null,
+      "tax_code": null,
+      "visible": true,
+      "order": 1,
+      "badge": null,
+      "highlight": false,
+      "cta": "Get Started Free",
+      "features": [
+        "Public Discord access",
+        "Weekly market newsletter",
+        "Intro to FVG & EMA strategy",
+        "YouTube trade review library",
+        "TradingView setup guide"
+      ]
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "tagline": "For serious futures traders",
+      "amount": 4900,
+      "interval": "month",
+      "lookup_key": "gg_pro_monthly",
+      "tax_code": "txcd_10000000",
+      "visible": true,
+      "order": 2,
+      "badge": "Most Popular",
+      "highlight": true,
+      "cta": "Join Pro",
+      "features": [
+        "Everything in Free",
+        "Live MNQ & MES signal alerts",
+        "FVG + ORB setup notifications",
+        "EMA crossover entry/exit alerts",
+        "Private Discord signal channels",
+        "Live Kick & YouTube sessions",
+        "Micro contract sizing guidance",
+        "2:1 risk/reward trade plans"
+      ]
+    },
+    {
+      "id": "elite",
+      "name": "Elite",
+      "tagline": "Trade alongside Brandon",
+      "amount": 14900,
+      "interval": "month",
+      "lookup_key": "gg_elite_monthly",
+      "tax_code": "txcd_10000000",
+      "visible": true,
+      "order": 3,
+      "badge": null,
+      "highlight": false,
+      "cta": "Join Elite",
+      "features": [
+        "Everything in Pro",
+        "1-on-1 sessions with Brandon (monthly)",
+        "Pre-market NQ/ES bias briefing (daily)",
+        "Bar Replay session recordings",
+        "Priority signal delivery",
+        "Exclusive Elite Discord tier",
+        "Prop firm evaluation guidance",
+        "White-glove onboarding"
+      ]
+    }
+  ],
+  "items": []
+}
