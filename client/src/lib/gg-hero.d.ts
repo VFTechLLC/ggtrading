@@ -17,6 +17,16 @@ export interface GGHeroOptions {
   sessions?: GGHeroSession[];
   sessionFill?: number;
   sessionStrip?: boolean;
+  /** Fib ladder between the trading day's high (1) and low (0). levels: [] turns it off. */
+  fib?: {
+    levels?: number[];
+    width?: number;
+    dayStart?: number;
+    color?: string;
+    altColor?: string;
+    zeroColor?: string;
+    bands?: [number, number, number][];
+  };
   colors?: Partial<Record<"up" | "down" | "text" | "grid" | "tagText", string>>;
   font?: string;
   forceMotion?: boolean;
