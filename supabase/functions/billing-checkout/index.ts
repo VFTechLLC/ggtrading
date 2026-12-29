@@ -1,4 +1,5 @@
-// POST {kind: "plan" | "item", id, returnTo?} from a signed-in member → {url} of a Stripe Checkout page.
+// POST {kind: "plan" | "item", id, returnTo?, agreements?} from a signed-in member → {url} of a Stripe Checkout page.
+// agreements is {agreementId: version} for a plan that needs an extra agreement (a waiver); it is checked and saved here.
 // Plans: a recurring subscription. Items: a one-time payment (workshop, recording, session).
 // The old body {plan} is still accepted while an older site build is live.
 // Returns {enabled: false} when online payment isn't on for this member yet (no key, or a test key and the member
@@ -8,7 +9,7 @@
 import { json, preflight, requestUser, serviceClient, siteOrigin } from "../_shared/common.ts";
 import { CATALOG_VERSION, findItem, findPlan, type Item, type Plan } from "../_shared/catalog.ts";
 import { billingEnabledFor, HttpError, stripe, stripeCustomerFor } from "../_shared/stripe.ts";
-import { liveSubscriptionFor } from "../_shared/plans.ts";
+import { agreementsLabel, liveSubscriptionFor, recordAgreements, requireAgreements } from "../_shared/plans.ts";
 
 /** Adds ?key=value before any #hash: "/#pricing" -> "/?billing=success#pricing". */
 function withParam(path: string, key: string, value: string) {
@@ -51,7 +52,13 @@ Deno.serve(async (req) => {
     if (kind === "plan" && (target as Plan).amount === 0) return json(req, 400, { error: "This plan is free. You can join it without payment." });
     if (!target.lookup_key) return json(req, 503, { error: "This isn't available for online payment yet. Please contact us." });
 
-    if (!billingEnabledFor(user.email)) return json(req, 200, { enabled: false });
+    // A plan with a waiver: every one must be ticked, at its current version, before anything else happens.
+    const accepted = kind === "plan" ? requireAgreements(target as Plan, body.agreements) : [];
+
+    if (!billingEnabledFor(user.email)) {
+      if (accepted.length) await recordAgreements(user.id, target as Plan, accepted, "checkout");
+      return json(req, 200, { enabled: false });
+    }
 
     const db = serviceClient();
     const { data: profile } = await db.from("profiles").select("terms_version").eq("id", user.id).maybeSingle();
@@ -61,6 +68,7 @@ Deno.serve(async (req) => {
       const current = await liveSubscriptionFor(user.id);
       if (current) return json(req, 409, { error: "You already have a plan. Open your account to change or cancel it." });
     }
+    if (accepted.length) await recordAgreements(user.id, target as Plan, accepted, "checkout");
 
     const prices = await stripe("GET", "prices", { lookup_keys: [target.lookup_key], active: "true", limit: 1 });
     const price = prices.data?.[0];
@@ -69,7 +77,13 @@ Deno.serve(async (req) => {
     const customer = await stripeCustomerFor(user);
     const origin = siteOrigin(req);
     const metadata: Record<string, string> = kind === "plan"
-      ? { gg_user_id: user.id, plan: target.id, terms_version: profile.terms_version, catalog_version: CATALOG_VERSION }
+      ? {
+          gg_user_id: user.id,
+          plan: target.id,
+          terms_version: profile.terms_version,
+          catalog_version: CATALOG_VERSION,
+          ...(accepted.length ? { agreements: agreementsLabel(accepted) } : {}),
+        }
       : { gg_user_id: user.id, item: target.id, catalog_version: CATALOG_VERSION };
     // Payment methods and sales tax are Stripe's (Managed Payments): set methods in the Stripe dashboard.
     const common = {

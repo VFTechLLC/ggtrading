@@ -129,6 +129,10 @@ export interface PortalConfig {
     accountPath: string;
     pricingPath: string;
     termsPath: string;
+    /** Private plan links: `${joinPath}/<plan id>` shows one plan's sign-up page (used for hidden plans). */
+    joinPath?: string;
+    /** Extra agreements (a waiver): `${agreementsPath}/<agreement id>` shows its text. */
+    agreementsPath?: string;
     supportEmail?: string;
     /** localStorage prefix so two sites on one domain never share an intent. */
     storagePrefix: string;

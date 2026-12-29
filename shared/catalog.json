@@ -1,6 +1,6 @@
 {
-  "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. For plans with a headline perk, put it first in features. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Colours, icons and ornaments belong to the skin (client/src), not here.",
-  "version": "2026-12-28.2",
+  "_readme": "The one place GG Trading plans and products are set. Everything reads this file: pricing cards, sign-up, the account portal, emails and the Stripe sync. Add a plan or item as an entry; bump version on every change. Amounts are cents. For plans with a headline perk, put it first in features. After a change, run `pnpm sync:catalog` and `node scripts/stripe-sync.mjs --key-file <key> --apply`. Colours, icons and ornaments belong to the skin (client/src), not here. A plan with visible false is hidden: it is on no pricing card and in no upgrade, switch or step-down list, and is bought only from its private link /join/<id>. A plan lists extra agreements (a waiver) by id under agreements; each one is set once in the top-level agreements list, its text lives in client/src/lib/agreements.ts, and its version is bumped whenever the text changes.",
+  "version": "2026-12-29.1",
   "currency": "usd",
   "plans": [
     {
@@ -87,6 +87,32 @@
         "Custom Strategy Builder",
         "VIP Discord Community"
       ]
+    },
+    {
+      "id": "custom-training",
+      "name": "Custom Training with Brandon",
+      "tagline": "Private training, by invitation",
+      "amount": 25000,
+      "interval": "month",
+      "lookup_key": "gg_custom_training_monthly",
+      "tax_code": "txcd_10000000",
+      "visible": false,
+      "order": 5,
+      "badge": "By invitation",
+      "highlight": true,
+      "cta": "Start Custom Training",
+      "spotlight": true,
+      "agreements": ["custom-training-waiver"],
+      "features": [
+        "Custom training with Brandon"
+      ]
+    }
+  ],
+  "agreements": [
+    {
+      "id": "custom-training-waiver",
+      "title": "Custom Training Waiver",
+      "version": "placeholder-2026-12-29"
     }
   ],
   "items": []

@@ -1,4 +1,6 @@
-// POST {mode: "preview" | "confirm" | "schedule", id, expectedChargeCents?, termsVersion?}
+// POST {mode: "preview" | "confirm" | "schedule", id, expectedChargeCents?, termsVersion?, agreements?}
+// agreements is {agreementId: version} when the target plan needs an extra agreement (a waiver); confirm and schedule
+// both check and save it.
 // Changing a paid member's plan. "Higher" means a larger `amount` in the catalog; ids are never compared.
 //
 //  Upgrade (target costs more): the billing cycle restarts today. Stripe credits the unused part of the current
@@ -14,7 +16,7 @@ import { json, preflight, requestUser } from "../_shared/common.ts";
 import { CATALOG_VERSION, findPlan, formatAmount, rank } from "../_shared/catalog.ts";
 import { HttpError, saveSubscription, type StripeObject, stripe } from "../_shared/stripe.ts";
 import { releaseSchedule } from "../_shared/plans.ts";
-import { liveSubscriptionFor, planOf, priceIdFor, recordPlanEvent, scheduleDowngrade } from "../_shared/plans.ts";
+import { agreementsLabel, liveSubscriptionFor, planOf, priceIdFor, recordAgreements, recordPlanEvent, requireAgreements, scheduleDowngrade } from "../_shared/plans.ts";
 
 interface Preview {
   from_plan: string;
@@ -92,6 +94,7 @@ Deno.serve(async (req) => {
 
     if (mode === "schedule") {
       if (upgrade) return json(req, 400, { error: "Use upgrade for a higher plan." });
+      await recordAgreements(user.id, target, requireAgreements(target, body.agreements), "change-plan");
       const effectiveAt = await scheduleDowngrade(row, target, "member");
       return json(req, 200, { ok: true, effective_at: effectiveAt });
     }
@@ -109,11 +112,14 @@ Deno.serve(async (req) => {
     // confirm
     const termsVersion = typeof body.termsVersion === "string" ? body.termsVersion : "";
     if (!termsVersion) return json(req, 400, { error: "Please agree to the Terms of Service for the new plan first." });
+    const accepted = requireAgreements(target, body.agreements);
     const expected = Number(body.expectedChargeCents);
     if (!Number.isFinite(expected)) return json(req, 400, { error: "Please review the amount first." });
     if (Math.abs(p.charge_today_cents - expected) > 1) {
       return json(req, 409, { error: "The amount changed. Please review again.", preview: p });
     }
+
+    if (accepted.length) await recordAgreements(user.id, target, accepted, "change-plan");
 
     // A scheduled downgrade is replaced by the upgrade (edge case: schedule, then upgrade).
     if (sub.schedule) await releaseSchedule(user.id, sub.schedule as string, "upgrade");
@@ -127,7 +133,8 @@ Deno.serve(async (req) => {
         billing_cycle_anchor: "now",
         payment_behavior: "error_if_incomplete",
         cancel_at_period_end: "false",
-        metadata: { plan: target.id, catalog_version: CATALOG_VERSION },
+        // An empty value clears a waiver label left by an earlier plan.
+        metadata: { plan: target.id, catalog_version: CATALOG_VERSION, agreements: agreementsLabel(accepted) },
       }, `gg-up-${row.id}-${target.id}`);
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";

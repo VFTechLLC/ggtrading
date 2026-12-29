@@ -204,6 +204,14 @@ The pricing cards, the auth dialog, the plan dialogs, the account page, the welc
 | `visible`, `order` | Show or hide a plan and set its position. A hidden plan still renders wherever a member is on it | Pricing cards; portal plan lists |
 | `items` | One-time products (§2B), same idea as plans | Shop, checkout, payment history |
 
+### Hidden plans and extra agreements (added 2026-12-29)
+
+A plan with `"visible": false` is hidden. It stays in the catalog and syncs to Stripe like any plan, but it is on no pricing card and in no upgrade, switch or step-down list (`visiblePlans()` and `stepDownFrom()` leave it out, and `billing-cancel` refuses it as a step-down target). It is bought from its private link, `/join/<plan id>` (`client/src/portal/pages/JoinPlanPage.tsx`), which is sent to the customer. The page asks search engines not to list it. Hidden means unlisted, not secret: the plan is in the site's script and anyone holding the link can buy it. A member on a hidden plan sees it on their account page like any other plan.
+
+A plan can need agreements on top of the Terms of Service (a waiver): it lists their ids under `"agreements"`, and each is set once in the catalog's top-level `"agreements"` list as `{ id, title, version }`. The text is site content in `client/src/lib/agreements.ts`, shown at `/agreements/<id>`. The private page and the upgrade and switch dialogs show one tick box per agreement; `billing-checkout` and `billing-change-plan` refuse the purchase unless every agreement arrives at its current version, write one row per acceptance to `agreement_acceptances` (migration `20261229120000`), and put `agreements: "<id>@<version>"` in the Stripe subscription metadata. When the text changes, bump the version.
+
+Today's one hidden plan: **Custom Training with Brandon**, $250/month, id `custom-training`, link `/join/custom-training`, with the `custom-training-waiver` agreement (placeholder text until the waiver is supplied).
+
 Any number of plans and items can be added. These four are just today's entries. Two rules keep the code honest: nothing in the client or functions names a plan id except tests and the catalog, and a plan is treated as paid or free by its `amount`, never by its id.
 
 ## 2B. One-time products

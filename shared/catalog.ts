@@ -21,7 +21,16 @@ export interface Plan {
   cta: string;
   /** The headline perk; it is also features[0]. */
   spotlight?: boolean;
+  /** Ids of extra agreements (a waiver) a member must accept, on top of the Terms, before buying or switching to this plan. */
+  agreements?: string[];
   features: string[];
+}
+
+/** An extra agreement some plans need. Its text is site content (client/src/lib/agreements.ts); bump `version` when the text changes. */
+export interface Agreement {
+  id: string;
+  title: string;
+  version: string;
 }
 
 export interface Item {
@@ -44,6 +53,7 @@ export interface Catalog {
   version: string;
   currency: string;
   plans: Plan[];
+  agreements?: Agreement[];
   items: Item[];
 }
 
@@ -53,7 +63,8 @@ export const CURRENCY = CATALOG.currency;
 
 /** All plans, sorted by `order`. */
 export const PLANS: Plan[] = [...CATALOG.plans].sort((a, b) => a.order - b.order);
-/** Plans shown on the pricing page. */
+/** Plans shown on the pricing page and in every upgrade, switch and step-down list. A plan with `visible: false`
+    is hidden: it is offered nowhere and is bought only from its private link (/join/<id>). */
 export const visiblePlans = () => PLANS.filter((p) => p.visible);
 /** One-time products shown in the shop. */
 export const visibleItems = () => [...CATALOG.items].sort((a, b) => a.order - b.order).filter((i) => i.visible);
@@ -72,9 +83,14 @@ export const isPaid = (id: string) => (findPlan(id)?.amount ?? 0) > 0;
 export const rank = (id: string) => findPlan(id)?.amount ?? 0;
 /** The zero-price plan to fall back to (the first visible one), or undefined. */
 export const defaultFreePlan = () => visiblePlans().find((p) => p.amount === 0);
-/** The next lower paid plan, used for the "step down" offer when cancelling. */
+/** The next lower paid plan, used for the "step down" offer when cancelling. Hidden plans are never offered. */
 export const stepDownFrom = (id: string): Plan | undefined =>
-  PLANS.filter((p) => p.amount > 0 && p.amount < rank(id)).sort((a, b) => b.amount - a.amount)[0];
+  PLANS.filter((p) => p.visible && p.amount > 0 && p.amount < rank(id)).sort((a, b) => b.amount - a.amount)[0];
+export const findAgreement = (id: string | null | undefined): Agreement | undefined =>
+  id ? (CATALOG.agreements ?? []).find((a) => a.id === id) : undefined;
+/** The extra agreements a plan needs before purchase (empty for most plans). */
+export const agreementsFor = (id: string | null | undefined): Agreement[] =>
+  (findPlan(id)?.agreements ?? []).map((a) => findAgreement(a)).filter((a): a is Agreement => !!a);
 export const planByLookupKey = (key: string | null | undefined): Plan | undefined =>
   key ? PLANS.find((p) => p.lookup_key === key) : undefined;
 export const item = (id: string): Item | undefined => CATALOG.items.find((i) => i.id === id);

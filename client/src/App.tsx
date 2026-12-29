@@ -7,7 +7,9 @@ import ScrollToHash from "./components/ScrollToHash";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Account from "./pages/Account";
+import Agreement from "./pages/Agreement";
 import Home from "./pages/Home";
+import Join from "./pages/Join";
 import Streams from "./pages/Streams";
 import Terms from "./pages/Terms";
 
@@ -18,6 +20,8 @@ function Router() {
       <Route path={"/streams"} component={Streams} />
       <Route path={"/account"} component={Account} />
       <Route path={"/terms"} component={Terms} />
+      <Route path={"/join/:plan"} component={Join} />
+      <Route path={"/agreements/:id"} component={Agreement} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
