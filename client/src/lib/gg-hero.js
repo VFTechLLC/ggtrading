@@ -6,7 +6,10 @@
  *          start time, stretches to the session's high and low while it runs,
  *          then sends its high and low lines across the chart until the same
  *          session opens again the next day, when the old lines pop off.
- * Later:   key-open lines (NY Open, Midday), fib ladder.
+ * Phase 3: fib ladder pinned to the right edge, drawn between the trading day's
+ *          high (1) and low (0). It only moves when the day makes a new high or
+ *          low, and springs to the new level.
+ * Later:   key-open lines (NY Open, Midday).
  *
  * Usage:
  *   <canvas id="hero"></canvas>
@@ -36,12 +39,22 @@
     // Session windows, in chart clock time (minutes after midnight). [] turns them off.
     sessions: [
       { key: 'asia', name: 'ASIA', start: 20 * 60,      end: 24 * 60,      color: '#3b82f6' },
-      { key: 'lndn', name: 'LNDN', start: 2 * 60,       end: 5 * 60,       color: '#f59e0b' },
+      { key: 'lndn', name: 'LNDN', start: 2 * 60,       end: 5 * 60,       color: '#ec4899' },
       { key: 'nyam', name: 'NYAM', start: 9 * 60 + 30,  end: 11 * 60,      color: '#14b8a6' },
       { key: 'nypm', name: 'NYPM', start: 13 * 60 + 30, end: 16 * 60,      color: '#a855f7' }
     ],
     sessionFill: 0.26,     // box opacity
     sessionStrip: true,    // thin coloured bar on the time axis under each session
+    // Fib ladder between the day's high (1) and low (0). levels: [] turns it off.
+    fib: {
+      levels: [1, 0.79, 0.705, 0.618, 0.5, 0],
+      width: 0.2,          // share of the chart width it covers, measured from the right edge
+      dayStart: 18 * 60,   // when the trading day (and its high/low) resets, minutes after midnight
+      color: '#f59e0b',    // 1, 0.705, 0.5
+      altColor: '#ea580c', // 0.79, 0.618 (levels alternate between the two)
+      zeroColor: '#8a8a8a',
+      bands: [[1, 0, 0.045], [0.705, 0.5, 0.06]]   // [from, to, opacity] shaded zones; [] for none
+    },
     colors: {
       up: '#22c55e',
       down: '#6b6880',
@@ -153,9 +166,25 @@
 
     function minuteOf(i) { return ((o.startMinute + i * o.candleMinutes) % 1440 + 1440) % 1440; }
 
+    var day = null;               // today's range, for the fib
+    var fib = { hi: 0, lo: 0, vHi: 0, vLo: 0, set: false };
+
+    function trackFib(c, dt) {
+      if (!day) return;
+      if (c.i >= day.startI) {
+        if (c.h > day.hi) day.hi = c.h;
+        if (c.l < day.lo) day.lo = c.l;
+      }
+      if (dt == null || !fib.set) { fib.hi = day.hi; fib.lo = day.lo; fib.vHi = fib.vLo = 0; fib.set = true; return; }
+      var K = 90, D = 10;                           // slightly under-damped spring = small bounce
+      fib.vHi += ((day.hi - fib.hi) * K - fib.vHi * D) * dt; fib.hi += fib.vHi * dt;
+      fib.vLo += ((day.lo - fib.lo) * K - fib.vLo * D) * dt; fib.lo += fib.vLo * dt;
+    }
+
     function addCandle(instant) {
       var c = market.next(), m = minuteOf(c.i), t = instant ? -10 : clock, k, s;
       candles.push(c);
+      if (!day || m === o.fib.dayStart % 1440) day = { startI: c.i, hi: c.o, lo: c.o };
       for (k = 0; k < sessions.length; k++) {       // a session that just closed starts drawing its lines
         s = sessions[k];
         if (s.endAt == null && c.i >= s.endI) s.endAt = t;
@@ -182,6 +211,7 @@
         if (dt == null) { s.dHi = s.hi; s.dLo = s.lo; }
         else { var a = 1 - Math.exp(-dt / 0.1); s.dHi += (s.hi - s.dHi) * a; s.dLo += (s.lo - s.dLo) * a; }
       }
+      trackFib(c, dt);
     }
 
     // start with a full screen of history
@@ -233,6 +263,10 @@
         if (s.popAt != null || live.i - s.startI > span) continue;
         if (s.lo < lo) lo = s.lo;
         if (s.hi > hi) hi = s.hi;
+      }
+      if (day && o.fib.levels.length && live.i - day.startI <= span) {   // keep the whole ladder in view
+        if (day.lo < lo) lo = day.lo;
+        if (day.hi > hi) hi = day.hi;
       }
       var pad = Math.max((hi - lo) * 0.08, o.volatility * 2);
       lo -= pad; hi += pad;
@@ -390,6 +424,28 @@
         }
       }
       ctx.globalAlpha = 1;
+
+      /* fib ladder, pinned to the right edge */
+      var F = o.fib;
+      if (day && F.levels.length) {
+        var fx0 = V.R - (V.R - V.L) * F.width, fr = fib.hi - fib.lo, fl, fyv;
+        for (fl = 0; fl < (F.bands || []).length; fl++) {
+          var by0 = clamp(yOf(fib.lo + fr * F.bands[fl][0]), V.T, V.B), by1 = clamp(yOf(fib.lo + fr * F.bands[fl][1]), V.T, V.B);
+          ctx.globalAlpha = F.bands[fl][2]; ctx.fillStyle = F.color;
+          ctx.fillRect(fx0, Math.min(by0, by1), V.R - fx0, Math.abs(by1 - by0));
+        }
+        ctx.lineWidth = 3; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.font = '500 ' + (20 * V.fb) + 'px ' + o.font;
+        for (fl = 0; fl < F.levels.length; fl++) {
+          fyv = Math.round(yOf(fib.lo + fr * F.levels[fl])) + 0.5;
+          if (fyv < V.T || fyv > V.B - 6) continue;
+          var fc = F.levels[fl] === 0 ? F.zeroColor : (fl % 2 ? F.altColor : F.color);
+          ctx.globalAlpha = 0.95; ctx.strokeStyle = fc;
+          ctx.beginPath(); ctx.moveTo(fx0, fyv); ctx.lineTo(V.R, fyv); ctx.stroke();
+          ctx.fillStyle = fc; ctx.fillText(String(F.levels[fl]), fx0 - 10, fyv);
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
 
       /* soft fade where candles leave on the left */
