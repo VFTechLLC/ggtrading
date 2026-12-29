@@ -53,7 +53,7 @@ const platforms = [
     color: "#FF0000",
     members: "Subscribe for free",
     cta: "Watch on YouTube",
-    href: "#",
+    href: "https://www.youtube.com/@GGTrading",
   },
   {
     name: "Kick",

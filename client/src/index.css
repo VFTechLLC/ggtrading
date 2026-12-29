@@ -196,6 +196,10 @@
     background: linear-gradient(180deg, #0d0c1f 0%, #080816 100%);
     border-radius: 0.75rem;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    padding: 1.25rem;   /* default inner spacing; a p-* / px-* utility on the element still wins */
+  }
+  @media (min-width: 640px) {
+    .gg-portal-panel, .gg-portal-panel-featured, .gg-portal-panel-green, .gg-portal-panel-red { padding: 1.5rem; }
   }
   .gg-portal-panel          { border: 1px solid rgb(139 92 246 / 0.25); }
   .gg-portal-panel-green    { border: 1px solid rgb(74 222 128 / 0.35); }
