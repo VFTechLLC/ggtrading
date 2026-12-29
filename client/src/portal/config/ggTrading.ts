@@ -22,6 +22,8 @@ export const ggTradingPortal: PortalConfig = {
     accountPath: "/account",
     pricingPath: "/#pricing",
     termsPath: "/terms",
+    joinPath: "/join",
+    agreementsPath: "/agreements",
     supportEmail: "contact@ggtrading.io",
     storagePrefix: "gg-",
   },

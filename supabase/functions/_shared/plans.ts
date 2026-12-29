@@ -3,7 +3,7 @@
    Plans come only from the catalog (./catalog.ts); nothing here names a plan id. */
 
 import { serviceClient } from "./common.ts";
-import { findPlan, planByLookupKey, type Plan } from "./catalog.ts";
+import { type Agreement, agreementsFor, findPlan, planByLookupKey, type Plan } from "./catalog.ts";
 import { HttpError, type StripeObject, stripe } from "./stripe.ts";
 
 export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
@@ -185,3 +185,37 @@ export function cleanReason(raw: unknown): string | null {
   if (raw.startsWith("other:")) return `other:${raw.slice(6).trim().slice(0, 500)}`;
   return null;
 }
+
+/**
+ * A plan's extra agreements (a waiver), checked against what the member ticked: `raw` is {agreementId: version}.
+ * Every agreement the plan lists must be there at its current catalog version, so a member who had the page open
+ * while the text changed is asked again. Returns the agreements to record (empty for most plans).
+ */
+export function requireAgreements(plan: Plan, raw: unknown): Agreement[] {
+  const needed = agreementsFor(plan);
+  if ((plan.agreements?.length ?? 0) !== needed.length) {
+    // The plan names an agreement the catalog doesn't define: refuse rather than sell without it.
+    throw new HttpError(503, `${plan.name} isn't available yet. Please contact us.`);
+  }
+  const given = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  for (const a of needed) {
+    if (given[a.id] === a.version) continue;
+    throw new HttpError(400, given[a.id] ? `The ${a.title} was updated. Reload the page and agree to it again.` : `Please agree to the ${a.title} first.`);
+  }
+  return needed;
+}
+
+/** Writes one agreement_acceptances row per agreement. A plan that needs a waiver is not sold unless this is saved. */
+export async function recordAgreements(userId: string, plan: Plan, agreements: Agreement[], source: "checkout" | "change-plan") {
+  if (!agreements.length) return;
+  const { error } = await serviceClient()
+    .from("agreement_acceptances")
+    .insert(agreements.map((a) => ({ user_id: userId, agreement_id: a.id, version: a.version, plan: plan.id, source })));
+  if (error) {
+    console.error("agreement_acceptances write failed:", error.message);
+    throw new HttpError(503, `${plan.name} isn't available yet. Please contact us.`);
+  }
+}
+
+/** "id@version,id@version" for Stripe metadata, so the subscription itself says which waiver was accepted. */
+export const agreementsLabel = (agreements: Agreement[]) => agreements.map((a) => `${a.id}@${a.version}`).join(",");

@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
 
     if (body.stepDownTo !== undefined && body.stepDownTo !== null && body.stepDownTo !== "") {
       const target = findPlan(String(body.stepDownTo));
-      if (!target || target.amount <= 0 || rank(target.id) >= rank(row.plan)) {
+      // Hidden plans (visible: false) are joined only from their private link, never as a step-down.
+      if (!target || !target.visible || target.amount <= 0 || rank(target.id) >= rank(row.plan)) {
         return json(req, 400, { error: "Choose a lower plan to step down to." });
       }
       const effectiveAt = await scheduleDowngrade(row, target, "member", reason);

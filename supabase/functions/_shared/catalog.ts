@@ -17,7 +17,15 @@ export interface Plan {
   badge: string | null;
   highlight: boolean;
   cta: string;
+  /** Ids of extra agreements (a waiver) the member must accept before buying or switching to this plan. */
+  agreements?: string[];
   features: string[];
+}
+
+export interface Agreement {
+  id: string;
+  title: string;
+  version: string;
 }
 
 export interface Item {
@@ -38,6 +46,7 @@ export interface Catalog {
   version: string;
   currency: string;
   plans: Plan[];
+  agreements?: Agreement[];
   items: Item[];
 }
 
@@ -52,9 +61,14 @@ export const isPaid = (id: string | null | undefined) => (findPlan(id)?.amount ?
 export const rank = (id: string | null | undefined) => findPlan(id)?.amount ?? 0;
 export const planByLookupKey = (key: string | null | undefined): Plan | undefined =>
   key ? PLANS.find((p) => p.lookup_key === key) : undefined;
-/** The next lower paid plan, used for "step down" offers when cancelling. */
+/** The next lower paid plan, used for "step down" offers when cancelling. Hidden plans (visible: false) are never offered. */
 export const stepDownFrom = (id: string): Plan | undefined =>
-  PLANS.filter((p) => p.amount > 0 && p.amount < rank(id)).sort((a, b) => b.amount - a.amount)[0];
+  PLANS.filter((p) => p.visible && p.amount > 0 && p.amount < rank(id)).sort((a, b) => b.amount - a.amount)[0];
+/** The extra agreements a plan needs before purchase (empty for most plans). */
+export const agreementsFor = (plan: Plan | undefined): Agreement[] =>
+  (plan?.agreements ?? [])
+    .map((id) => (CATALOG.agreements ?? []).find((a) => a.id === id))
+    .filter((a): a is Agreement => !!a);
 /** The zero-price plan a cancelled subscription falls back to (first visible free plan). */
 export const defaultFreePlan = (): Plan | undefined => PLANS.find((p) => p.visible && p.amount === 0);
 export const findItem = (id: string | null | undefined): Item | undefined => (id ? CATALOG.items.find((i) => i.id === id) : undefined);

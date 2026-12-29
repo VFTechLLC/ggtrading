@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
+import { agreementsFor } from "@shared/catalog";
 import type { PortalConfig, PortalUser } from "./config/types";
 import { PortalError } from "./config/types";
 import { makeIntentStore, type PortalIntent } from "./core/intent";
@@ -37,8 +38,10 @@ export interface PortalValue {
   refresh: () => Promise<PlanState>;
   openAuth: (options?: AuthDialogOptions) => void;
   signOut: () => Promise<void>;
-  /** Stripe Checkout for a paid plan; falls back to the plan-saved flow when online payment is off (test mode). */
-  startCheckout: (planId: string, returnTo?: string) => Promise<void>;
+  /** Stripe Checkout for a paid plan; falls back to the plan-saved flow when online payment is off (test mode).
+      A plan with extra agreements (a waiver) needs them ticked first: without `agreements` ({id: version}) this
+      opens the plan's own page (site.joinPath), where the boxes are. */
+  startCheckout: (planId: string, returnTo?: string, agreements?: Record<string, string>) => Promise<void>;
   joinFree: (planId: string) => Promise<void>;
   openBillingPortal: (returnTo?: string) => Promise<void>;
   openPlanDialog: (kind: DialogKind, planId: string) => void;
@@ -126,8 +129,12 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
   );
 
   const startCheckout = useCallback(
-    async (planId: string, returnTo?: string) => {
+    async (planId: string, returnTo?: string, agreements?: Record<string, string>) => {
       if (checkoutBusy.current) return;
+      if (agreementsFor(planId).length && !agreements && config.site.joinPath) {
+        navigate(`${config.site.joinPath}/${planId}`);
+        return;
+      }
       checkoutBusy.current = true;
       try {
         // `plan` as well as `kind`/`id`: the billing-checkout deployed before this PR reads `plan` only, so checkout
@@ -137,6 +144,7 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
           kind: "plan",
           id: planId,
           returnTo: returnTo ?? config.site.accountPath,
+          ...(agreements ? { agreements } : {}),
         });
         if (res.enabled && res.url) {
           window.location.assign(res.url);
@@ -156,7 +164,7 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
         checkoutBusy.current = false;
       }
     },
-    [data, joinFree, refresh, navigate, config.site.accountPath],
+    [data, joinFree, refresh, navigate, config.site.accountPath, config.site.joinPath],
   );
 
   /** After sign-in with a plan held (spec §7): buy it, join it, or say they already have it. */
@@ -201,6 +209,11 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
         if (fromAccount) void data.auth.setPendingPlan(null).catch(() => undefined);
         if (intent?.plan) await resume(intent);
         else if (local?.next) navigate(local.next);
+        else {
+          // Email confirmed on another device: the page to return to rides on the confirmation link (?next=/join/…).
+          const urlNext = new URLSearchParams(window.location.search).get("next") ?? "";
+          if (urlNext.startsWith("/") && !urlNext.startsWith("//") && !urlNext.includes("\\") && urlNext !== window.location.pathname) navigate(urlNext);
+        }
       } finally {
         busy.current = false;
       }

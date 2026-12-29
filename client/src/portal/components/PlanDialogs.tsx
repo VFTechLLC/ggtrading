@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { findPlan, formatAmount } from "@shared/catalog";
+import { agreementsFor, findPlan, formatAmount } from "@shared/catalog";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { planName, stepDownFrom } from "../core/planState";
 import { usePortal } from "../PortalProvider";
+import AgreementChecks, { acceptedAgreements, missingAgreement } from "./AgreementChecks";
 
 const fmtDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
@@ -54,6 +55,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [signed, setSigned] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -71,10 +73,12 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
   async function confirm() {
     if (!preview) return;
     if (!agreed) return setError("Please agree to the Terms of Service for the new plan first.");
+    const missing = missingAgreement(planId, signed);
+    if (missing) return setError(`Please agree to the ${missing.title} first.`);
     setBusy(true);
     setError("");
     try {
-      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, expectedChargeCents: preview.charge_today_cents });
+      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, expectedChargeCents: preview.charge_today_cents, agreements: acceptedAgreements(planId) });
       await portal.refresh();
       toast.success(`You're on ${target?.name ?? preview.to_name}.`);
       onClose();
@@ -132,6 +136,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
                 <a href={config.site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a> for {preview.to_name}.
               </span>
             </label>
+            <AgreementChecks planId={planId} idPrefix="upgrade" value={signed} onChange={setSigned} className="mt-3" />
           </div>
         )}
         {error && <p role="alert" className="text-sm text-[oklch(0.72_0.2_22)]">{error}</p>}
@@ -152,13 +157,16 @@ function DowngradeDialog({ planId, onClose }: { planId: string; onClose: () => v
   const target = findPlan(planId);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signed, setSigned] = useState<Record<string, boolean>>({});
   const renewsAt = state.kind === "active" ? state.renewsAt : null;
 
   async function confirm() {
+    const missing = missingAgreement(planId, signed);
+    if (missing) return setError(`Please agree to the ${missing.title} first.`);
     setBusy(true);
     setError("");
     try {
-      const res = await config.data.call<{ effective_at: string }>("changePlan", { mode: "schedule", id: planId });
+      const res = await config.data.call<{ effective_at: string }>("changePlan", { mode: "schedule", id: planId, ...(agreementsFor(planId).length ? { agreements: acceptedAgreements(planId) } : {}) });
       await portal.refresh();
       toast.success(`Switching to ${target?.name} on ${fmtDate(res.effective_at)}. Undo any time before then.`);
       onClose();
@@ -182,6 +190,7 @@ function DowngradeDialog({ planId, onClose }: { planId: string; onClose: () => v
             <strong>{target ? formatAmount(target.amount) : ""}/{target?.interval === "year" ? "year" : "month"}</strong> from then.
           </p>
           <p className={`mt-2 ${skin.muted}`}>You can undo this any time before {fmtDate(renewsAt)} on your account page or here on Pricing.</p>
+          <AgreementChecks planId={planId} idPrefix="switch" value={signed} onChange={setSigned} className="mt-4" />
         </div>
         {error && <p role="alert" className="text-sm text-[oklch(0.72_0.2_22)]">{error}</p>}
         <DialogFooter className="gap-2">

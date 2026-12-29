@@ -3,10 +3,12 @@
 
 import { formatAmount, type Plan } from "@shared/catalog";
 import { Check, Zap } from "lucide-react";
+import type { ReactNode } from "react";
 import { usePortal } from "../PortalProvider";
 import PlanButton from "./PlanButton";
 
-export default function PlanCard({ plan }: { plan: Plan }) {
+/** `footer` replaces the PlanButton (the private plan page puts its agreement boxes and button there). */
+export default function PlanCard({ plan, footer }: { plan: Plan; footer?: ReactNode }) {
   const { config } = usePortal();
   const skin = config.skin;
   const tier = skin.tier[plan.id] ?? skin.tier.default;
@@ -41,7 +43,7 @@ export default function PlanCard({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ul>
-      <PlanButton planId={plan.id} />
+      {footer ?? <PlanButton planId={plan.id} />}
     </div>
   );
 }

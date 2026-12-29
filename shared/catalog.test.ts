@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOG, PLANS, planByLookupKey, stepDownFrom } from "./catalog";
+import { agreementsFor, CATALOG, PLANS, planByLookupKey, stepDownFrom, visiblePlans } from "./catalog";
 
 describe("catalog", () => {
   it("has unique ids, orders and lookup keys", () => {
@@ -27,6 +27,28 @@ describe("catalog", () => {
     for (const p of PLANS.filter((x) => x.lookup_key)) expect(planByLookupKey(p.lookup_key)?.id).toBe(p.id);
     const top = [...PLANS].sort((a, b) => b.amount - a.amount)[0]!;
     if (top.amount > 0) expect(stepDownFrom(top.id)?.amount ?? 0).toBeLessThan(top.amount);
+  });
+});
+
+describe("hidden plans and agreements", () => {
+  it("keeps a hidden plan out of the pricing list and out of every step-down offer", () => {
+    const hidden = PLANS.filter((p) => !p.visible).map((p) => p.id);
+    expect(hidden).toContain("custom-training");
+    expect(visiblePlans().map((p) => p.id)).not.toContain("custom-training");
+    for (const p of PLANS) expect(hidden, `step-down from ${p.id}`).not.toContain(stepDownFrom(p.id)?.id);
+  });
+
+  it("defines every agreement a plan lists, once, with a version", () => {
+    const defined = CATALOG.agreements ?? [];
+    expect(new Set(defined.map((a) => a.id)).size).toBe(defined.length);
+    for (const a of defined) expect(a.version, a.id).toBeTruthy();
+    for (const p of PLANS) expect(agreementsFor(p.id).length, p.id).toBe(p.agreements?.length ?? 0);
+    expect(agreementsFor("custom-training").map((a) => a.id)).toEqual(["custom-training-waiver"]);
+  });
+
+  it("has the text for every agreement", async () => {
+    const { AGREEMENT_TEXT } = await import("../client/src/lib/agreements");
+    for (const a of CATALOG.agreements ?? []) expect(AGREEMENT_TEXT[a.id]?.length, a.id).toBeGreaterThan(0);
   });
 });
 
