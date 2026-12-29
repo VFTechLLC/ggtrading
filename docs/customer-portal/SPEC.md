@@ -83,7 +83,7 @@ The pricing grid renders one card per catalog plan with `visible: true`, in `ord
 | anon | `P.cta` (from catalog) | Sign-up dialog with intent `P` (zero-price plan → `membership` after sign-up; paid → Checkout) |
 | none, or on a zero-price plan | `amount(P) > 0` ? "Upgrade to {P.name}" : "Choose {P.name}" | Paid → Checkout; zero-price → `membership` |
 | pending for `P` | "Finish your {P.name} sign-up" | Checkout |
-| active, `P` = `S` | "Your plan", disabled | — |
+| active, `P` = `S` | "Current plan", disabled | — |
 | active, `amount(P) > amount(S)` | "Upgrade to {P.name}" | Upgrade dialog (§8), prorated |
 | active, `0 < amount(P) < amount(S)` | "Switch to {P.name} on {renewsAt:MMM d}" | Downgrade dialog, effective at period end |
 | active, `amount(P) = 0` | "Step down to {P.name}" | Cancel dialog with `stepDownTo = P` |
@@ -597,7 +597,7 @@ Run in Stripe test mode with `BILLING_TEST_EMAILS` covering the test addresses. 
 | T-1 | Signed-out visitor clicks Join Pro, signs up by email, confirms | Lands on `/account?welcome=1`, then Checkout opens with Pro at $79. After paying, `/account` shows the welcome state and the header shows the PRO chip |
 | T-2 | As T-1 but cancels on the Stripe page | Back at pricing with the "No charge…" message, signed in, Pro card says "Finish your Pro sign-up" |
 | T-3 | Signed-out visitor clicks Join Elite, uses Google | Checkout opens for Elite with no second sign-up step |
-| T-4 | Signed-out visitor clicks Get Started Free, signs up | `profiles.plan = free`, header shows Free menu, Free card says "Your plan" |
+| T-4 | Signed-out visitor clicks Get Started Free, signs up | `profiles.plan = free`, header shows Free menu, Free card says "Current plan" |
 | T-5 | Existing member clicks Log in, no intent | Lands on `/account`; pricing shows current plan states |
 | T-6 | Existing member signs in after clicking Elite earlier | If on Pro: upgrade dialog, no Checkout. If no plan: Checkout for Elite |
 | T-7 | Member on Pro, already paying, clicks Join Pro | No Checkout, "already on Pro" message, `/account` |
