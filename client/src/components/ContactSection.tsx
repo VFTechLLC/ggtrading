@@ -26,7 +26,7 @@ export default function ContactSection() {
 
   useEffect(() => {
     if (!emailTouched && user?.email) setEmail(user.email);
-    const fullName = user?.user_metadata?.full_name as string | undefined;
+    const fullName = user?.metadata?.full_name as string | undefined;
     if (fullName) setName((current) => current || fullName);
   }, [user, emailTouched]);
 

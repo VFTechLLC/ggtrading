@@ -1,0 +1,148 @@
+/* The portal kit's two boundaries.
+   SKIN: everything visual a site changes (brand, routes, CSS classes, tier colours) lives in a PortalConfig's
+   `site` + `skin`. Kit components never hard-code colours; they only use skin class names.
+   DATA: kit components never touch Supabase or Stripe directly. They call PortalData, so a site can plug in a CRM,
+   another backend, or a mock for tests by supplying another PortalData implementation. */
+
+import type { ComponentType, ReactNode } from "react";
+
+export interface PortalUser {
+  id: string;
+  email: string | null;
+  metadata: Record<string, unknown>;
+}
+
+export interface PortalSession {
+  user: PortalUser;
+}
+
+export type AuthEvent = "SIGNED_IN" | "SIGNED_OUT" | "PASSWORD_RECOVERY" | "TOKEN_REFRESHED" | "INITIAL";
+
+export interface Profile {
+  plan: string | null;
+  terms_version: string | null;
+  full_name: string | null;
+  email: string | null;
+  created_at: string | null;
+}
+
+export interface Subscription {
+  id: string;
+  user_id: string;
+  plan: string;
+  price_lookup_key: string;
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+}
+
+export interface PlanChange {
+  subscription_id: string;
+  from_plan: string;
+  to_plan: string;
+  effective_at: string;
+  status: "pending" | "released" | "applied";
+}
+
+export interface Invoice {
+  id: string;
+  number: string | null;
+  description: string;
+  status: string;
+  currency: string;
+  subtotal: number;
+  tax: number;
+  total: number;
+  payment_method: string | null;
+  hosted_invoice_url: string | null;
+  invoice_pdf: string | null;
+  created_at: string;
+}
+
+/** Logical function names; a site maps them to its own backend endpoints. */
+export type PortalFunction = "checkout" | "changePlan" | "resume" | "cancel" | "billingPortal" | "membership";
+
+export class PortalError extends Error {
+  constructor(message: string, readonly status: number, readonly data: Record<string, unknown> = {}) {
+    super(message);
+  }
+}
+
+export interface PortalData {
+  getSession(): Promise<PortalSession | null>;
+  onAuthChange(cb: (event: AuthEvent, session: PortalSession | null) => void): () => void;
+  profile(userId: string): Promise<Profile | null>;
+  saveTerms(userId: string, version: string): Promise<void>;
+  liveSubscriptions(userId: string): Promise<Subscription[]>;
+  pendingChange(subscriptionId: string): Promise<PlanChange | null>;
+  invoices(userId: string): Promise<Invoice[]>;
+  call<T>(fn: PortalFunction, body: Record<string, unknown>): Promise<T>;
+  signOut(): Promise<void>;
+  auth: {
+    signIn(p: { email: string; password: string; captcha?: string }): Promise<void>;
+    signUp(p: { email: string; password: string; captcha?: string; termsVersion: string; pendingPlan?: string; redirectTo: string }): Promise<{ needsConfirmation: boolean; emailExists: boolean }>;
+    signInWithGoogle(redirectTo: string): Promise<void>;
+    resetPassword(p: { email: string; redirectTo: string; captcha?: string }): Promise<void>;
+    resendConfirmation(email: string): Promise<void>;
+    setPendingPlan(plan: string | null): Promise<void>;
+  };
+}
+
+export interface TierSkin {
+  /** Button class for this tier's call to action. */
+  cta: string;
+  /** Checkmark colour on the feature list. */
+  check: string;
+  /** Plan chip in the header, e.g. "PRO". */
+  chip: string;
+  panel?: string;
+}
+
+export interface PortalSkin {
+  /** Dialog surface. */
+  dialog: string;
+  heading: { fontFamily?: string };
+  primaryButton: string;
+  ghostButton: string;
+  outlineButton: string;
+  googleButton: string;
+  link: string;
+  muted: string;
+  input?: string;
+  /** Account-page panels. */
+  panel: string;
+  panelFeatured: string;
+  successPanel: string;
+  warningPanel: string;
+  badge: string;
+  /** Tier accents keyed by catalog plan id; `default` for any plan not listed. */
+  tier: Record<string, TierSkin> & { default: TierSkin };
+}
+
+export interface PortalConfig {
+  site: {
+    name: string;
+    /** Short brand for dialog titles ("Join {name} {plan}"). */
+    shortName: string;
+    accountPath: string;
+    pricingPath: string;
+    termsPath: string;
+    supportEmail?: string;
+    /** localStorage prefix so two sites on one domain never share an intent. */
+    storagePrefix: string;
+  };
+  auth: {
+    password: boolean;
+    google: boolean;
+    /** Spam check; render it with `captcha`. */
+    turnstile: boolean;
+  };
+  terms: { version: string };
+  skin: PortalSkin;
+  /** The spam-check widget (Cloudflare Turnstile for GG Trading). */
+  Captcha?: ComponentType<{ onToken: (token: string) => void; resetKey?: number }>;
+  data: PortalData;
+  /** Extra content shown after a successful purchase ("what you can do next"). */
+  welcomeSteps?: { label: string; href: string; external?: boolean }[];
+  children?: ReactNode;
+}

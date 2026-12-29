@@ -1,0 +1,19 @@
+stateDiagram-v2
+  [*] --> None: account created
+  None --> Free: Get Started Free
+  None --> Pending: Join Pro or Elite, Checkout opened
+  Pending --> Free: Checkout cancelled or abandoned
+  Pending --> Pro: payment succeeds
+  Pending --> Elite: payment succeeds
+  Free --> Pro: Checkout
+  Free --> Elite: Checkout
+  Pro --> Elite: Upgrade now, prorated
+  Elite --> Pro: Downgrade, at period end
+  Pro --> CancelScheduled: Cancel
+  Elite --> CancelScheduled: Cancel or step down
+  CancelScheduled --> Pro: Resume or Undo
+  CancelScheduled --> Free: period ends
+  Pro --> PastDue: renewal fails
+  PastDue --> Pro: payment recovered
+  PastDue --> Free: subscription ends
+  Pro --> Free: cancellation period ends

@@ -1,0 +1,29 @@
+flowchart TD
+  A["Header: Log in"] --> SI["Auth dialog: Sign in"]
+  B["Header: Join Now, or a pricing card"] --> PC["Pricing card<br/>Get Started Free / Join Pro / Join Elite"]
+  PC --> S{"Signed in?"}
+  S -- "No" --> SU["Auth dialog: Create account<br/>intent = chosen plan"]
+  S -- "Yes, no live paid plan" --> CH{"Which plan?"}
+  S -- "Yes, live paid plan" --> PA["Plan action on /account or pricing<br/>Upgrade / Switch / Your plan / Keep"]
+
+  SU --> M1{"Sign-up method"}
+  M1 -- "Email + password" --> CE["Check your email"]
+  CE -- "Confirmation link" --> RS["Signed in at /account?welcome=1"]
+  M1 -- "Google" --> RS
+
+  RS --> H{"Intent, and no live paid plan?"}
+  H -- "Free" --> MF["membership function<br/>plan = free"]
+  H -- "Pro / Elite" --> CK["billing-checkout<br/>Stripe Checkout"]
+  H -- "Already paid" --> ACC
+
+  SI --> H2{"Intent present?"}
+  H2 -- "No" --> NX["Go to next<br/>default /account"]
+
+  CH -- "Free" --> MF
+  CH -- "Pro / Elite" --> CK
+
+  CK -- "Paid" --> ACC
+  CK -- "Cancelled" --> ACC
+  MF --> ACC["/account<br/>plan card and welcome"]
+  NX --> ACC
+  ACC --> WEL["Signed in: avatar, plan chip, portal"]
