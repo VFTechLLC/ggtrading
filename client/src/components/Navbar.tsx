@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { AccountMenu } from "@/portal";
 
 // "Join Now" sends people to the plans; picking one there starts the signup.
 const goToPricing = () => {
@@ -45,6 +46,7 @@ export default function Navbar() {
   const [scrolled, setScrolled]     = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, openAuth, signOut } = useAuth();
+  const openLogin = () => openAuth({ mode: "signin", next: "/account" });
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 40);
@@ -123,28 +125,24 @@ export default function Navbar() {
             ))}
           </nav>
 
-          {/* Desktop CTA — violet primary */}
+          {/* Desktop CTA — account menu once signed in, else Log in · Join Now */}
           <div className="hidden md:flex items-center gap-3">
-            {user && (
-              <Link href="/account" className="text-xs text-white/60 hover:text-white max-w-[160px] truncate" title={user.email}>
-                My account
-              </Link>
+            {user ? (
+              <AccountMenu />
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/5" onClick={openLogin}>
+                  Log In
+                </Button>
+                <Button
+                  size="sm"
+                  className="cta-pulse bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-semibold px-5 transition-all duration-150 active:scale-[0.97]"
+                  onClick={goToPricing}
+                >
+                  Join Now
+                </Button>
+              </>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-white/70 hover:text-white hover:bg-white/5"
-              onClick={() => (user ? void signOut() : openAuth())}
-            >
-              {user ? "Log Out" : "Log In"}
-            </Button>
-            <Button
-              size="sm"
-              className="cta-pulse bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-semibold px-5 transition-all duration-150 active:scale-[0.97]"
-              onClick={goToPricing}
-            >
-              Join Now
-            </Button>
           </div>
 
           {/* Mobile Toggle */}
@@ -170,28 +168,31 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {user && (
-              <Link
-                href="/account"
-                className="text-sm text-white/70 hover:text-white py-2 border-b border-white/5"
-                onClick={() => setMobileOpen(false)}
-              >
-                My account
-              </Link>
+            {user ? (
+              <>
+                <Link href="/account" className="text-sm text-white/70 hover:text-white py-2 border-b border-white/5" onClick={() => setMobileOpen(false)}>
+                  My account
+                </Link>
+                <Link href="/#pricing" className="text-sm text-white/70 hover:text-white py-2 border-b border-white/5" onClick={() => setMobileOpen(false)}>
+                  Plans
+                </Link>
+                <Button variant="outline" className="mt-2 border-white/20 bg-white/5 text-white" onClick={() => { setMobileOpen(false); void signOut(); }}>
+                  Log Out ({user.email})
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" className="mt-2 border-white/20 bg-white/5 text-white" onClick={() => { setMobileOpen(false); openLogin(); }}>
+                  Log In
+                </Button>
+                <Button
+                  className="bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-semibold"
+                  onClick={() => { setMobileOpen(false); goToPricing(); }}
+                >
+                  Join Now
+                </Button>
+              </>
             )}
-            <Button
-              variant="outline"
-              className="mt-2 border-white/20 bg-white/5 text-white"
-              onClick={() => { setMobileOpen(false); if (user) void signOut(); else openAuth(); }}
-            >
-              {user ? `Log Out (${user.email})` : "Log In"}
-            </Button>
-            <Button
-              className="bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-semibold"
-              onClick={() => { setMobileOpen(false); goToPricing(); }}
-            >
-              Join Now
-            </Button>
           </div>
         )}
       </header>

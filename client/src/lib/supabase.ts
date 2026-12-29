@@ -7,8 +7,7 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publ
 
 export const supabase = createClient(url, publishableKey);
 
-export type Plan = "free" | "pro" | "elite";
-export const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro", elite: "Elite" };
+/* Plan ids and names come from shared/catalog.json (see @shared/catalog); nothing here lists plans. */
 
 /** Calls an edge function and turns its { error } answer into a thrown Error with a readable message. */
 export async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
