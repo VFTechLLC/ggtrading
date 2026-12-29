@@ -1,7 +1,7 @@
 // Typed access to prices.json, the one place GG Trading prices are set.
 import prices from "./prices.json";
 
-export type PlanId = "free" | "pro" | "elite";
+export type PlanId = "free" | "pro" | "elite" | "eliteplus";
 
 export interface PlanPrice {
   id: PlanId;
@@ -9,7 +9,7 @@ export interface PlanPrice {
   /** In cents. */
   amount: number;
   interval: "month";
-  /** The Stripe Price lookup key; null for the free plan, which isn't billed. */
+  /** The Stripe Price lookup key; null for the free (Basic) plan, which isn't billed. */
   lookup_key: string | null;
   tax_code: string | null;
 }

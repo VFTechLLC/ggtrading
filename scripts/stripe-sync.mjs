@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Makes the GG Trading Stripe account match shared/prices.json (the one price file): one product per paid plan and one
-// active monthly price with the plan's lookup key (gg_pro_monthly, gg_elite_monthly), which is what Checkout charges.
+// active monthly price with the plan's lookup key (gg_pro_monthly, gg_elite_monthly, gg_eliteplus_monthly), which is what Checkout charges.
 // A changed amount gets a new price that takes over the lookup key; existing subscribers keep theirs. Also sets the
 // Customer Portal: invoices, card/bank updates, and cancel at period end (no refunds).
 //

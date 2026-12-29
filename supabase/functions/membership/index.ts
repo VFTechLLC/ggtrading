@@ -2,7 +2,7 @@
 // There are no payments yet; this records who wants which plan.
 import { ADMIN_EMAIL, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
 
-const PLANS: Record<string, string> = { free: "Free", pro: "Pro", elite: "Elite" };
+const PLANS: Record<string, string> = { free: "Basic", pro: "Pro", elite: "Elite", eliteplus: "Elite Plus" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);

@@ -63,7 +63,7 @@ Source code is in `VFTechLLC/ggtrading`; every push to main builds it into GitHu
   - Hero
   - Features `#features`
   - Performance `#performance`
-  - Pricing `#pricing`: Free, Pro, Elite → plan saved to the member's profile + welcome email
+  - Pricing `#pricing`: Basic (free), Pro, Elite, Elite Plus → plan saved to the member's profile + welcome email
   - Community `#community`: links to YouTube and Kick
   - Leadership
   - Contact `#contact`: form → Edge Function → emails the visitor and admin@vftech.io
@@ -91,7 +91,7 @@ Source code is in `VFTechLLC/ggtrading`; every push to main builds it into GitHu
 2. The link brings them back signed in for that purpose, and a "Set a new password" box opens.
 
 **A member picks a plan**
-1. They choose Free, Pro or Elite in Pricing.
+1. They choose Basic, Pro, Elite or Elite Plus in Pricing.
 2. The `membership` Edge Function saves the plan on their profile.
 3. The member gets a welcome email and admin@vftech.io gets a signup notice.
 4. No payment is taken yet.

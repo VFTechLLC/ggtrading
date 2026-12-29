@@ -1,4 +1,4 @@
-// POST {plan: "pro" | "elite"} from a signed-in member → {url} of a Stripe Checkout page for that monthly plan.
+// POST {plan: "pro" | "elite" | "eliteplus"} from a signed-in member → {url} of a Stripe Checkout page for that monthly plan.
 // Returns {enabled: false} when online payment isn't on for this member yet (no key, or a test key and the member
 // isn't in BILLING_TEST_EMAILS); the site then keeps today's flow and just saves the plan.
 import { json, preflight, requestUser, serviceClient, siteOrigin } from "../_shared/common.ts";
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     } catch {
       // handled below
     }
-    if (!(PAID_PLANS as readonly string[]).includes(plan)) return json(req, 400, { error: "Choose Pro or Elite." });
+    if (!(PAID_PLANS as readonly string[]).includes(plan)) return json(req, 400, { error: "Choose Pro, Elite or Elite Plus." });
     if (!billingEnabledFor(user.email)) return json(req, 200, { enabled: false });
 
     const db = serviceClient();

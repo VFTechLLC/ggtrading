@@ -14,7 +14,8 @@ import { serviceClient } from "./common.ts";
 
 const STRIPE_API = "https://api.stripe.com/v1/";
 const STRIPE_VERSION = "2025-03-31.basil";
-export const PAID_PLANS = ["pro", "elite"] as const;
+export const PAID_PLANS = ["pro", "elite", "eliteplus"] as const;
+export const PAID_PLAN_NAMES: Record<PaidPlan, string> = { pro: "Pro", elite: "Elite", eliteplus: "Elite Plus" };
 export type PaidPlan = (typeof PAID_PLANS)[number];
 export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
 
@@ -197,7 +198,7 @@ export async function saveInvoice(invoiceId: string) {
       user_id: userId,
       subscription_id: subscriptionId,
       number: inv.number ?? null,
-      description: plan === "pro" || plan === "elite" ? `GG Trading ${plan === "pro" ? "Pro" : "Elite"} (monthly)` : (inv.lines?.data?.[0]?.description ?? "GG Trading"),
+      description: plan && plan in PAID_PLAN_NAMES ? `GG Trading ${PAID_PLAN_NAMES[plan as PaidPlan]} (monthly)` : (inv.lines?.data?.[0]?.description ?? "GG Trading"),
       status: inv.status,
       currency: inv.currency ?? "usd",
       subtotal: inv.subtotal ?? 0,
