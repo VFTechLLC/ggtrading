@@ -5,6 +5,7 @@
 
 import { Mail } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "wouter";
 import logoSrc from "@/assets/gg_trading_logo.png";
 
 const InstagramIcon = () => (
@@ -31,7 +32,7 @@ const KickIcon = () => (
 const socials = [
   { name: "Instagram", icon: <InstagramIcon />, color: "#E1306C", href: "https://www.instagram.com/ggstradingllc" },
   { name: "Discord",   icon: <DiscordIcon />,   color: "#5865F2", href: "https://discord.gg/npqsGfKNy" },
-  { name: "YouTube",   icon: <YoutubeIcon />,   color: "#FF0000", href: "#" },
+  { name: "YouTube",   icon: <YoutubeIcon />,   color: "#FF0000", href: "https://www.youtube.com/@GGTrading" },
   { name: "Kick",      icon: <KickIcon />,      color: "#53FC18", href: "https://kick.com/GGTradingLLC" },
 ];
 
@@ -40,6 +41,18 @@ const footerLinks = {
   Community: ["Discord", "YouTube", "Kick", "Instagram", "Newsletter"],
   Company:   ["About", "Blog", "Careers", "Press Kit", "Contact"],
   Legal:     ["Terms of Service", "Privacy Policy", "Risk Disclosure", "Cookie Policy"],
+};
+
+// Where each footer link goes. A name with no entry has no page yet and says so when clicked.
+const footerDest: Record<string, string> = {
+  Features: "/#features",
+  Performance: "/#performance",
+  Contact: "/#contact",
+  "Terms of Service": "/terms",
+  Discord: "https://discord.gg/npqsGfKNy",
+  YouTube: "https://www.youtube.com/@GGTrading",
+  Kick: "https://kick.com/GGTradingLLC",
+  Instagram: "https://www.instagram.com/ggstradingllc",
 };
 
 export default function Footer() {
@@ -64,18 +77,18 @@ export default function Footer() {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto flex-shrink-0">
-              <button
-                className="px-6 py-3 rounded-lg bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-bold text-sm cta-pulse transition-all duration-150 active:scale-[0.97] w-full sm:w-auto"
-                onClick={() => toast.success("Membership signup coming soon!")}
+              <Link
+                href="/#pricing"
+                className="px-6 py-3 rounded-lg bg-[oklch(0.48_0.26_292)] hover:bg-[oklch(0.55_0.26_292)] text-white font-bold text-sm text-center cta-pulse transition-all duration-150 active:scale-[0.97] w-full sm:w-auto"
               >
                 Join Now
-              </button>
-              <button
-                className="px-6 py-3 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-white/80 font-semibold text-sm transition-all duration-150 active:scale-[0.97] w-full sm:w-auto"
-                onClick={() => toast.info("Contact page coming soon!")}
+              </Link>
+              <Link
+                href="/#contact"
+                className="px-6 py-3 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-white/80 font-semibold text-sm text-center transition-all duration-150 active:scale-[0.97] w-full sm:w-auto"
               >
                 Contact Us
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -146,10 +159,14 @@ export default function Footer() {
                 <ul className="flex flex-col gap-2 sm:gap-2.5">
                   {links.map((link) => (
                     <li key={link}>
-                      {link === "Terms of Service" ? (
-                        <a href="/terms" className="text-xs sm:text-sm text-white/50 hover:text-white/80 transition-colors">
+                      {footerDest[link]?.startsWith("http") ? (
+                        <a href={footerDest[link]} target="_blank" rel="noopener noreferrer" className="text-xs sm:text-sm text-white/50 hover:text-white/80 transition-colors">
                           {link}
                         </a>
+                      ) : footerDest[link] ? (
+                        <Link href={footerDest[link]} className="text-xs sm:text-sm text-white/50 hover:text-white/80 transition-colors">
+                          {link}
+                        </Link>
                       ) : (
                       <button
                         className="text-xs sm:text-sm text-white/50 hover:text-white/80 transition-colors text-left"
