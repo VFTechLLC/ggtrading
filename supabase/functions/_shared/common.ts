@@ -86,9 +86,15 @@ export interface Email {
   to: string;
   toName?: string;
   subject: string;
+  /** The plain-text body. Always sent; mail apps show it when they don't render HTML. */
   message: string;
+  /** The branded HTML body (from _shared/email.ts). Notices to staff leave it out and go as plain text. */
+  html?: string;
   replyTo?: string;
 }
+
+/** A rendered message from _shared/email.ts, as the fields sendEmails takes. */
+export const branded = (r: { subject: string; html: string; text: string }) => ({ subject: r.subject, message: r.text, html: r.html });
 
 /**
  * Sends emails through Resend (https://resend.com) in one batch call.
@@ -115,6 +121,7 @@ export async function sendEmails(emails: { template: "user" | "admin"; email: Em
         to: email.toName ? [`${email.toName.replace(/[<>"]/g, "")} <${email.to}>`] : addresses(email.to),
         subject: email.subject,
         text: email.message,
+        ...(email.html ? { html: email.html } : {}),
         reply_to: addresses(email.replyTo ?? ADMIN_EMAIL),
       })),
     ),

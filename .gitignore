@@ -113,3 +113,4 @@ temp/
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+tests/email-previews/

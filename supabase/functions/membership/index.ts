@@ -2,7 +2,8 @@
 // (test mode). Paid members normally arrive through Stripe Checkout (billing-checkout) and the webhook.
 // Plans are validated against the catalog; no plan is named here.
 
-import { ADMIN_EMAIL, json, sendEmails, serveMember, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { ADMIN_EMAIL, branded, json, sendEmails, serveMember, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { EMAILS } from "../_shared/email.ts";
 import { findPlan } from "../_shared/catalog.ts";
 import { liveSubscriptionFor, recordPlanEvent } from "../_shared/plans.ts";
 import { billingEnabledFor } from "../_shared/stripe.ts";
@@ -47,10 +48,7 @@ serveMember("membership", async ({ req, user, body }) => {
       email: {
         to: user.email!,
         toName: name,
-        subject: `Welcome to ${SITE_NAME} ${target.name}`,
-        message:
-          `Hi${name ? ` ${name}` : ""},\n\nThanks for joining ${SITE_NAME}! You're on the ${target.name} plan. ` +
-          `You can upgrade any time from your account page: https://ggtrading.io/account`,
+        ...branded(target.amount > 0 ? EMAILS.welcomePaid({ name, planId: target.id }) : EMAILS.welcomeFree({ name, planId: target.id })),
       },
     },
     {

@@ -1,5 +1,6 @@
 // Contact form: saves the message, then emails the sender a confirmation and VFTech the message.
-import { ADMIN_EMAIL, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { ADMIN_EMAIL, branded, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { EMAILS } from "../_shared/email.ts";
 
 const MAX_PER_HOUR = 5;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,8 +73,7 @@ Deno.serve(async (req) => {
       email: {
         to: email,
         toName: name,
-        subject: `We got your message`,
-        message: `Hi ${name},\n\nThanks for contacting ${SITE_NAME}. We'll get back to you at this address soon.\n\nYour message:\n${message}`,
+        ...branded(EMAILS.contactReceived({ name, message })),
       },
     },
     {

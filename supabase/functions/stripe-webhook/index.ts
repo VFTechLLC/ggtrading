@@ -3,7 +3,8 @@
 // and saves it as it is now. Plan changes are also logged in plan_events (once per Stripe event id).
 // Endpoint: https://gbiribpgeolhwfsduluy.supabase.co/functions/v1/stripe-webhook (verify_jwt off: Stripe has no JWT).
 
-import { ADMIN_EMAIL, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { ADMIN_EMAIL, branded, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { EMAILS } from "../_shared/email.ts";
 import { defaultFreePlan, findItem, findPlan } from "../_shared/catalog.ts";
 import { LIVE_STATUSES, HttpError, saveInvoice, saveSubscription, type StripeObject, stripe, verifyWebhook } from "../_shared/stripe.ts";
 import { planOf as catalogPlanOf, recordPlanEvent } from "../_shared/plans.ts";
@@ -158,7 +159,7 @@ async function handlePurchase(invoiceId: string, itemId: string | undefined, eve
   const { data: profile } = await db.from("profiles").select("email, full_name").eq("id", inv.user_id).maybeSingle();
   if (profile?.email && item) {
     await sendEmails([
-      { template: "user", email: { to: profile.email, toName: (profile.full_name as string) ?? "", subject: `Your ${SITE_NAME} purchase: ${item.name}`, message: `Thanks for buying ${item.name}. Your receipt is on your account page: https://ggtrading.io/account` } },
+      { template: "user", email: { to: profile.email, toName: (profile.full_name as string) ?? "", ...branded(EMAILS.purchase({ name: profile.full_name as string | null, itemName: item.name })) } },
       { template: "admin", email: { to: ADMIN_EMAIL, subject: `${SITE_NAME} purchase: ${item.name}`, message: `${profile.full_name ?? profile.email} bought ${item.name}.`, replyTo: profile.email } },
     ]);
   }
@@ -176,10 +177,7 @@ async function welcome(userId: string, plan: string | undefined) {
       email: {
         to: profile.email,
         toName: name,
-        subject: `Welcome to ${SITE_NAME} ${planName}`,
-        message:
-          `Hi${name ? ` ${name}` : ""},\n\nThanks for subscribing to ${SITE_NAME} ${planName}! Your payment went through and your plan is active.\n\n` +
-          `You can see your plan, invoices and the cancel option any time on your account page: https://ggtrading.io/account`,
+        ...branded(EMAILS.welcomePaid({ name, planId: plan })),
       },
     },
     {
