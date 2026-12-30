@@ -9,6 +9,7 @@ const samples = {
   "contact-received": EMAILS.contactReceived({ name: "Jordan Lee", message: "Hi, I trade ES on a 5-minute chart.\nDoes Pro include the key open levels, or is that Elite only?\n\nThanks, Jordan" }),
   "welcome-basic": EMAILS.welcomeFree({ name: "Jordan Lee", planId: "free" }),
   "welcome-pro": EMAILS.welcomePaid({ name: "Jordan Lee", planId: "pro" }),
+  "welcome-elite": EMAILS.welcomePaid({ name: "Jordan Lee", planId: "elite" }),
   "welcome-elite-plus": EMAILS.welcomePaid({ name: "Jordan Lee", planId: "eliteplus" }),
   "welcome-custom-training": EMAILS.welcomePaid({ name: "", planId: "custom-training" }),
   purchase: EMAILS.purchase({ name: "Jordan Lee", itemName: "Example one-time product" }),
@@ -25,7 +26,17 @@ describe("emails", () => {
     }
     expect(samples["welcome-pro"].text).toContain("$79/month");
     expect(samples["welcome-elite-plus"].text).toContain("Weekly 1-on-1 with Brandon");
-    expect(samples["welcome-custom-training"].text).toMatch(/^Welcome to Custom Training with Brandon\.\n\nHi,\n/);
+    expect(samples["welcome-custom-training"].text).toMatch(/^GG Trading Custom Training with Brandon \(\$250\/month\)\n\nHi,\n/);
+    // The free welcome lays out every visible paid plan, cheapest first, and never the hidden one.
+    const basic = samples["welcome-basic"].text;
+    expect(basic.indexOf("Pro ($79/month)")).toBeGreaterThan(0);
+    expect(basic.indexOf("Elite ($149/month)")).toBeGreaterThan(basic.indexOf("Pro ($79/month)"));
+    expect(basic.indexOf("Elite Plus ($399/month)")).toBeGreaterThan(basic.indexOf("Elite ($149/month)"));
+    expect(basic).not.toContain("Custom Training");
+    // Plan emails wear the plan's card art.
+    expect(samples["welcome-elite"].html).toContain("ornament-coin.png");
+    expect(samples["welcome-elite-plus"].html).toContain("ornament-diamond.png");
+    expect(samples["welcome-pro"].html).not.toContain("ornament-");
   });
 
   it("never lets typed text through as HTML", () => {
@@ -41,10 +52,11 @@ describe("emails", () => {
   it("writes previews", () => {
     const dir = new URL("./email-previews/", import.meta.url);
     mkdirSync(dir, { recursive: true });
-    // The real emails load the logo from ggtrading.io/email/gg-logo.png; previews embed it so they work offline.
-    const logo = `data:image/png;base64,${readFileSync(new URL("../client/public/email/gg-logo.png", import.meta.url)).toString("base64")}`;
+    // The real emails load their images from ggtrading.io/email/; previews embed them so they work offline.
+    const embed = (html: string) =>
+      html.replace(/https:\/\/ggtrading\.io\/email\/([a-z-]+\.png)/g, (_, file) => `data:image/png;base64,${readFileSync(new URL(`../client/public/email/${file}`, import.meta.url)).toString("base64")}`);
     for (const [name, mail] of Object.entries(samples)) {
-      writeFileSync(new URL(`${name}.html`, dir), mail.html.replace("https://ggtrading.io/email/gg-logo.png", logo));
+      writeFileSync(new URL(`${name}.html`, dir), embed(mail.html));
       writeFileSync(new URL(`${name}.txt`, dir), `Subject: ${mail.subject}\n\n${mail.text}\n`);
     }
     writeFileSync(
