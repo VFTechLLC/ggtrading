@@ -1,0 +1,23 @@
+  <svg xmlns="http://www.w3.org/2000/svg" width="136" height="105" viewBox="0 0 160 124">
+    <defs>
+      <linearGradient id="gg-gem-a" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff" />
+        <stop offset="1" stop-color="#b79cff" />
+      </linearGradient>
+      <linearGradient id="gg-gem-b" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e3d8ff" />
+        <stop offset="1" stop-color="#6d47d9" />
+      </linearGradient>
+    </defs>
+    <g stroke="#f6f1ff" stroke-opacity="0.8" stroke-width="0.8" stroke-linejoin="round">
+      <path d="M40 6h80l34 34H6L40 6Z" fill="url(#gg-gem-a)" />
+      <path d="M40 6 58 40H6L40 6Z" fill="#ddd0ff" />
+      <path d="M120 6 102 40h52L120 6Z" fill="#c4b0fb" />
+      <path d="M40 6h80L102 40H58L40 6Z" fill="#f8f4ff" />
+      <path d="M80 6 58 40h44L80 6Z" fill="#ffffff" />
+      <path d="M6 40h148L80 120 6 40Z" fill="url(#gg-gem-b)" />
+      <path d="M6 40h52l22 80L6 40Z" fill="#9a7cf0" />
+      <path d="M154 40h-52L80 120l74-80Z" fill="#7a55e0" />
+      <path d="M58 40h44L80 120 58 40Z" fill="#efe8ff" />
+    </g>
+  </svg>

@@ -1,5 +1,6 @@
 // Contact form: saves the message, then emails the sender a confirmation and VFTech the message.
-import { ADMIN_EMAIL, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { ADMIN_EMAIL, branded, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { EMAILS, staffCopy } from "../_shared/email.ts";
 
 const MAX_PER_HOUR = 5;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -66,22 +67,23 @@ Deno.serve(async (req) => {
     return json(req, 500, { error: "Something went wrong. Please try again." });
   }
 
+  // The sender gets the autoresponse; the team gets a copy of it (it quotes the message) with a note on top, and
+  // replying to that copy answers the sender.
+  const sent = EMAILS.contactReceived({ name, message });
   const emailed = await sendEmails([
-    {
-      template: "user",
-      email: {
-        to: email,
-        toName: name,
-        subject: `We got your message`,
-        message: `Hi ${name},\n\nThanks for contacting ${SITE_NAME}. We'll get back to you at this address soon.\n\nYour message:\n${message}`,
-      },
-    },
+    { template: "user", email: { to: email, toName: name, ...branded(sent) } },
     {
       template: "admin",
       email: {
         to: ADMIN_EMAIL,
-        subject: `New ${SITE_NAME} contact message from ${name}`,
-        message: `From: ${name} <${email}>${user ? " (member)" : ""}\n\n${message}`,
+        ...branded(
+          staffCopy(sent, {
+            subject: `New ${SITE_NAME} contact message from ${name}`,
+            what: "New contact form message",
+            who: `${name} <${email}>${user ? " (member)" : ""}`,
+            extra: ["Reply to this email to answer them."],
+          }),
+        ),
         replyTo: email,
       },
     },
