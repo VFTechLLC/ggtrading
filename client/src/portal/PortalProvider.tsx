@@ -201,7 +201,8 @@ export function PortalProvider({ config, children }: { config: PortalConfig; chi
       try {
         const profile = await data.profile(u.id).catch(() => null);
         const accepted = intents.takeTerms() ?? (u.metadata?.terms_version as string | undefined) ?? null;
-        if (accepted && profile && profile.terms_version !== accepted) await data.saveTerms(u.id, accepted).catch(() => undefined);
+        const signedName = intents.takeTermsName() ?? (u.metadata?.terms_signed_name as string | undefined) ?? undefined;
+        if (accepted && profile && profile.terms_version !== accepted) await data.saveTerms(u.id, accepted, signedName).catch(() => undefined);
         const fromAccount = typeof u.metadata?.pending_plan === "string" ? (u.metadata.pending_plan as string) : undefined;
         const local = intents.read();
         const plan = local?.plan ?? fromAccount;

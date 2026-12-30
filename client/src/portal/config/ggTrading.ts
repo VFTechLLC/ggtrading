@@ -30,7 +30,7 @@ export const ggTradingPortal: PortalConfig = {
   },
   agreements: { text: AGREEMENT_TEXT, signatureStatement: SIGNATURE_STATEMENT },
   auth: { password: true, google: true, turnstile: true },
-  terms: { version: TERMS_VERSION, including: TERMS_INCLUDING },
+  terms: { version: TERMS_VERSION, including: TERMS_INCLUDING, signature: "typed-name" },
   skin: {
     dialog: "bg-[#0d0c1f] border-[#8b5cf6]/30 text-white",
     heading: { fontFamily: "'Space Grotesk', sans-serif" },

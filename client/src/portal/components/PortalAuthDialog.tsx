@@ -2,17 +2,17 @@
    Creating an account needs the Terms box; closing keeps the picked plan (the provider holds the intent). */
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { findPlan, formatAmount } from "@shared/catalog";
+import { findPlan, priceLabel } from "@shared/catalog";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { makeIntentStore } from "../core/intent";
 import { usePortal, type AuthDialogOptions } from "../PortalProvider";
+import TermsCheck, { termsProblem, termsSignedName } from "./TermsCheck";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -48,6 +48,7 @@ export default function PortalAuthDialog({
   const [busy, setBusy] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [signName, setSignName] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<{ message: string; unconfirmed?: string } | null>(null);
@@ -70,19 +71,19 @@ export default function PortalAuthDialog({
   const title = signup ? (target ? `Join ${site.shortName} ${target.name}` : `Create your ${site.shortName} account`) : "Welcome back";
   const subtitle = signup
     ? paid
-      ? `Sign up to continue with ${target!.name} — ${formatAmount(target!.amount)}/${target!.interval === "year" ? "year" : "month"}.`
+      ? `Sign up to continue with ${target!.name} — ${priceLabel(target)}.`
       : "Free account. You can pick a plan now or later."
     : `Log in to your ${site.shortName} account.`;
 
   const needTerms = () => {
-    if (agreed) return false;
-    setError({ message: "Please agree to the Terms of Service first." });
-    return true;
+    const problem = termsProblem(config, agreed, signName);
+    if (problem) setError({ message: problem });
+    return !!problem;
   };
 
   async function google() {
     if (signup && needTerms()) return;
-    if (signup) makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version);
+    if (signup) makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version, termsSignedName(config, signName));
     setBusy(true);
     setError(null);
     try {
@@ -102,8 +103,8 @@ export default function PortalAuthDialog({
     setBusy(true);
     try {
       if (mode === "signup") {
-        makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version);
-        const res = await config.data.auth.signUp({ email, password, captcha, termsVersion: config.terms.version, pendingPlan: options.plan, redirectTo });
+        makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version, termsSignedName(config, signName));
+        const res = await config.data.auth.signUp({ email, password, captcha, termsVersion: config.terms.version, termsSignedName: termsSignedName(config, signName), pendingPlan: options.plan, redirectTo });
         if (res.emailExists) {
           setTab("login");
           toast.info("This email already has an account. Log in instead, or use Continue with Google if you signed up that way.");
@@ -211,14 +212,7 @@ export default function PortalAuthDialog({
               </TabsList>
 
               <TabsContent value="signup" className="pt-4 flex flex-col gap-4">
-                <label htmlFor="agree-terms" className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer text-white/75">
-                  <Checkbox id="agree-terms" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5 border-white/30" />
-                  <span>
-                    I agree to the{" "}
-                    <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>
-                    , {config.terms.including ?? "including that all sales are final"}. Needed to create an account.
-                  </span>
-                </label>
+                <TermsCheck id="agree-terms" checked={agreed} onChange={setAgreed} name={signName} onName={setSignName} note="Needed to create an account." />
                 {authOpts.google && (
                   <>
                     <Button onClick={() => void google()} disabled={busy} className={skin.googleButton}>

@@ -17,12 +17,16 @@ export const TERMS_VERSION = "2026-12-29";
 /** What the tick boxes say the member is agreeing to, after "I agree to the Terms of Service". */
 export const TERMS_INCLUDING = "including the trading risk disclosure, the limits on GG Trading's liability, and that all sales are final";
 
+/** Shown in bold at the end of /terms: how a member agrees and signs. */
+export const TERMS_SIGNATURE_STATEMENT =
+  "BY TICKING THE BOX TO AGREE AND TYPING MY FULL LEGAL NAME, I AM SIGNING THESE TERMS OF SERVICE ELECTRONICALLY. MY TYPED NAME IS MY SIGNATURE AND HAS THE SAME EFFECT AS A HANDWRITTEN ONE.";
+
 export const TERMS_SECTIONS: AgreementSection[] = [
   {
     title: "Agreement",
     body: `These Terms of Service ("Terms") are a contract between you and GGTrading LLC, doing business as GG Trading ("GG Trading", "we", "us", "our"), a company based in King County, Washington. They cover ggtrading.io, our member areas, Discord server, live streams, videos, indicators, tools, alerts, newsletters and one-on-one sessions (together, the "Service").
 
-By ticking the box to agree, creating an account, subscribing, or using the Service, you agree to these Terms. If you do not agree, do not use the Service.`,
+By ticking the box to agree and typing your full legal name, creating an account, subscribing, or using the Service, you agree to these Terms. If you do not agree, do not use the Service.`,
   },
   {
     title: "IMPORTANT: PLEASE READ CAREFULLY",
@@ -242,7 +246,7 @@ THESE RESULTS ARE BASED ON SIMULATED OR HYPOTHETICAL PERFORMANCE RESULTS THAT HA
   },
   {
     title: "24. General",
-    body: `24.1 You agree to receive these Terms, notices and records from us electronically, including by email and on the site, and that ticking a box or selecting a button to agree has the same effect as a handwritten signature.
+    body: `24.1 You agree to receive these Terms, notices and records from us electronically, including by email and on the site, and that ticking a box, typing your name or selecting a button to agree has the same effect as a handwritten signature.
 
 24.2 These Terms, together with any plan-specific agreement you accept, are the complete agreement between you and GG Trading about the Service and replace any earlier statements about it.
 

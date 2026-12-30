@@ -4,6 +4,7 @@
 
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PricingCard from "@/components/PricingCard";
 import { JoinPlanPage } from "@/portal";
 import { findPlan } from "@shared/catalog";
 import NotFound from "./NotFound";
@@ -15,7 +16,7 @@ export default function Join({ params }: { params: { plan: string } }) {
     <>
       <Navbar />
       <main className="min-h-[60vh] bg-[oklch(0.09_0.03_265)] text-white">
-        <JoinPlanPage planId={target.id} />
+        <JoinPlanPage planId={target.id} renderCard={(plan, footer) => <PricingCard plan={plan} footer={footer} />} />
       </main>
       <Footer />
     </>
