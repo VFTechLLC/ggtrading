@@ -57,3 +57,35 @@ jobs:
           commit_message: "Deploy: ${{ github.sha }} — ${{ github.event.head_commit.message }}"
           user_name: "github-actions[bot]"
           user_email: "github-actions[bot]@users.noreply.github.com"
+
+  # The backend half: the Edge Functions in supabase/functions (checkout, plan changes, cancel, webhook, reconcile).
+  # Runs only when the repository secret SUPABASE_ACCESS_TOKEN exists; without it this job says so and passes, and
+  # the functions are deployed by hand (npx supabase functions deploy). Database migrations are never run from here.
+  deploy-functions:
+    runs-on: ubuntu-latest
+    name: Deploy Edge Functions to Supabase
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: gbiribpgeolhwfsduluy
+    steps:
+      - name: Checkout source (ggtrading)
+        uses: actions/checkout@v4
+
+      - name: Skip when no Supabase token is set
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::notice::SUPABASE_ACCESS_TOKEN is not set, so the Edge Functions were not deployed. Deploy by hand, or add the secret (docs/DEPLOY.md)."
+
+      # The functions read copies of shared/catalog.json and shared/catalog.ts; refuse to deploy stale copies.
+      - name: Check the catalog copies
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: node scripts/sync-catalog.mjs --check
+
+      - name: Install the Supabase CLI
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy all functions
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
