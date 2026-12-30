@@ -12,18 +12,14 @@
 //
 // The GG Stripe account (created 2026-11) has Managed Payments on by default: Stripe picks the payment methods (set
 // them in the Stripe dashboard) and handles sales tax, and it needs API version 2025-03-31.basil or later.
-import { serviceClient, SITE_NAME } from "./common.ts";
+import { HttpError, serviceClient, SITE_NAME } from "./common.ts";
 import { CATALOG, defaultFreePlan, findPlan, planByLookupKey } from "./catalog.ts";
 
 const STRIPE_API = "https://api.stripe.com/v1/";
 const STRIPE_VERSION = "2025-03-31.basil";
 export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
 
-export class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
+export { HttpError };
 
 /** Stripe answered with an error; `code` is Stripe's error code (card_declined, incomplete_payment, ...). */
 export class StripeApiError extends HttpError {

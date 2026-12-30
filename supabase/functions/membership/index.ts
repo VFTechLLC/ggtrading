@@ -2,25 +2,13 @@
 // (test mode). Paid members normally arrive through Stripe Checkout (billing-checkout) and the webhook.
 // Plans are validated against the catalog; no plan is named here.
 
-import { ADMIN_EMAIL, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
+import { ADMIN_EMAIL, json, sendEmails, serveMember, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { findPlan } from "../_shared/catalog.ts";
 import { liveSubscriptionFor, recordPlanEvent } from "../_shared/plans.ts";
 import { billingEnabledFor } from "../_shared/stripe.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return preflight(req);
-  if (req.method !== "POST") return json(req, 405, { error: "Use POST" });
-
-  const user = await requestUser(req);
-  if (!user) return json(req, 401, { error: "Please sign in first." });
-
-  let planId = "";
-  try {
-    planId = String((await req.json()).plan ?? "");
-  } catch {
-    // handled below
-  }
-  const target = findPlan(planId);
+serveMember("membership", async ({ req, user, body }) => {
+  const target = findPlan(String(body.plan ?? ""));
   if (!target) return json(req, 400, { error: "Unknown plan." });
   // Once online payment is on for this member, a paid plan comes only from Checkout and the webhook. Without this
   // anyone signed in could save a paid plan on their profile (and get its welcome email) without paying.

@@ -4,20 +4,19 @@
    Cancel: keep / step down / continue cancelling, with optional reason chips. The offer never blocks cancelling. */
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { agreementsFor, findPlan, formatAmount } from "@shared/catalog";
+import { agreementsFor, findPlan, formatAmount, priceLabel } from "@shared/catalog";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PortalError } from "../config/types";
-import { planName, stepDownFrom } from "../core/planState";
+import { formatDate, planName, stepDownFrom } from "../core/planState";
 import { usePortal } from "../PortalProvider";
+import TermsCheck from "./TermsCheck";
 import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "./AgreementChecks";
 
-const fmtDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const fmtDate = formatDate;
 
 interface Preview {
   from_plan: string;
@@ -129,13 +128,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
             <p className="mt-3">
               Next charge: <strong>{formatAmount(preview.new_month_cents)}</strong> on {fmtDate(preview.next_charge_at)}, then {formatAmount(preview.new_month_cents)} each month.
             </p>
-            <label htmlFor="upgrade-terms" className="mt-4 flex items-start gap-2.5 text-sm leading-snug cursor-pointer text-white/75">
-              <Checkbox id="upgrade-terms" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5 border-white/30" />
-              <span>
-                I agree to the{" "}
-                <a href={config.site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a> for {preview.to_name}.
-              </span>
-            </label>
+            <TermsCheck id="upgrade-terms" checked={agreed} onChange={setAgreed} className="mt-4"> for {preview.to_name}.</TermsCheck>
             <AgreementChecks planId={planId} idPrefix="upgrade" value={signed} onChange={setSigned} className="mt-3" />
           </div>
         )}
@@ -187,7 +180,7 @@ function DowngradeDialog({ planId, onClose }: { planId: string; onClose: () => v
         <div className="text-sm leading-relaxed">
           <p>
             You keep <strong>{planName(state.kind === "active" ? state.plan : planId)}</strong> until {fmtDate(renewsAt)}. You'll pay{" "}
-            <strong>{target ? formatAmount(target.amount) : ""}/{target?.interval === "year" ? "year" : "month"}</strong> from then.
+            <strong>{priceLabel(target)}</strong> from then.
           </p>
           <p className={`mt-2 ${skin.muted}`}>You can undo this any time before {fmtDate(renewsAt)} on your account page or here on Pricing.</p>
           <AgreementChecks planId={planId} idPrefix="switch" value={signed} onChange={setSigned} className="mt-4" />

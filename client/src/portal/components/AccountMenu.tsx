@@ -4,6 +4,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { findPlan } from "@shared/catalog";
 import { Link } from "wouter";
+import { displayName } from "../core/user";
 import { usePortal } from "../PortalProvider";
 
 const initials = (name: string | null | undefined, email: string | null | undefined) => {
@@ -16,7 +17,7 @@ const initials = (name: string | null | undefined, email: string | null | undefi
 export default function AccountMenu({ className = "" }: { className?: string }) {
   const { user, state, config, signOut, openBillingPortal } = usePortal();
   const { skin, site } = config;
-  const name = (user?.metadata?.full_name as string | undefined) ?? (user?.metadata?.name as string | undefined) ?? null;
+  const name = displayName(user);
   const current = state.kind === "active" || state.kind === "past_due" || state.kind === "on_plan" || state.kind === "pending" ? state.plan : null;
   const plan = findPlan(current);
   const tier = current ? skin.tier[current] ?? skin.tier.default : null;

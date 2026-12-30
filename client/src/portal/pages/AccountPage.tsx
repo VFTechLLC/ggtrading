@@ -4,23 +4,24 @@
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatAmount, visiblePlans, findPlan } from "@shared/catalog";
+import { defaultFreePlan, formatAmount, visiblePlans, findPlan } from "@shared/catalog";
 import { Loader2, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import type { Invoice } from "../config/types";
-import { planName, planPriceLabel, rank, stepDownFrom } from "../core/planState";
+import { formatDate, planName, planPriceLabel, rank, stepDownFrom } from "../core/planState";
+import { displayName } from "../core/user";
 import { usePortal } from "../PortalProvider";
 
-const fmtDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+const fmtDate = (iso: string | null | undefined) => formatDate(iso, "—");
 
 export default function AccountPage({ className = "container py-10 sm:py-16 max-w-4xl" }: { className?: string }) {
   const portal = usePortal();
   const { config, skin, state, user, welcome, confirmingPayment } = portal;
   const { site } = config;
   const h = skin.heading;
+  const freePlan = defaultFreePlan();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -81,9 +82,9 @@ export default function AccountPage({ className = "container py-10 sm:py-16 max-
               {state.removedPlan && <p className={`text-sm mt-1 ${skin.muted}`}>Your old plan is no longer offered. Choose a new one.</p>}
               <div className="mt-4 flex gap-3">
                 <Button className={skin.primaryButton} asChild><Link href={site.pricingPath}>See plans</Link></Button>
-                {visiblePlans().find((p) => p.amount === 0) && (
-                  <Button variant="outline" className={skin.outlineButton} onClick={() => void portal.joinFree(visiblePlans().find((p) => p.amount === 0)!.id)}>
-                    Join {visiblePlans().find((p) => p.amount === 0)!.name}
+                {freePlan && (
+                  <Button variant="outline" className={skin.outlineButton} onClick={() => void portal.joinFree(freePlan.id)}>
+                    Join {freePlan.name}
                   </Button>
                 )}
               </div>
@@ -101,9 +102,9 @@ export default function AccountPage({ className = "container py-10 sm:py-16 max-
           <div className="mt-4 flex flex-wrap gap-3">
             <Button className={skin.primaryButton} onClick={() => void portal.startCheckout(state.plan, site.accountPath)}>Continue to payment</Button>
             <Button variant="outline" className={skin.outlineButton} asChild><Link href={site.pricingPath}>Choose a different plan</Link></Button>
-            {visiblePlans().find((p) => p.amount === 0) && (
-              <Button variant="ghost" className="text-white/70 hover:text-white" onClick={() => void portal.joinFree(visiblePlans().find((p) => p.amount === 0)!.id)}>
-                I'll decide later (stay on {visiblePlans().find((p) => p.amount === 0)!.name})
+            {freePlan && (
+              <Button variant="ghost" className="text-white/70 hover:text-white" onClick={() => void portal.joinFree(freePlan.id)}>
+                I'll decide later (stay on {freePlan.name})
               </Button>
             )}
           </div>
@@ -256,7 +257,7 @@ function BillingHistory() {
 
 function AccountDetails() {
   const { skin, user, config } = usePortal();
-  const profileName = (user?.metadata?.full_name as string | undefined) ?? (user?.metadata?.name as string | undefined) ?? "";
+  const profileName = displayName(user) ?? "";
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profileName);
   const [saving, setSaving] = useState(false);

@@ -2,7 +2,7 @@
    plan card's button does (§2.1). Both are driven by shared/catalog.json: any number of plans, "higher" = larger amount.
    No plan id is named here. */
 
-import { findPlan, formatAmount, rank, stepDownFrom } from "@shared/catalog";
+import { findPlan, formatAmount, priceLabel, rank, stepDownFrom } from "@shared/catalog";
 import type { PortalData, PlanChange, Subscription } from "../config/types";
 
 export type PlanState =
@@ -17,10 +17,11 @@ export type PlanState =
 export const isPaid = (id: string | null | undefined) => (findPlan(id)?.amount ?? 0) > 0;
 export { rank, stepDownFrom, formatAmount };
 export const planName = (id: string | null | undefined) => findPlan(id)?.name ?? (id ? id : "");
-export const planPriceLabel = (id: string | null | undefined) => {
-  const p = findPlan(id);
-  return p ? (p.amount > 0 ? `${formatAmount(p.amount)}/${p.interval === "year" ? "yr" : "mo"}` : "Free") : "";
-};
+/** "$79/mo", or "Free". */
+export const planPriceLabel = (id: string | null | undefined) => priceLabel(id, true);
+/** "Jan 28, 2027" in the viewer's own time zone; `empty` when there is no date. The one date format the portal uses. */
+export const formatDate = (iso: string | null | undefined, empty = "") =>
+  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : empty;
 
 export const PENDING_WINDOW_DAYS = 7;
 
@@ -81,8 +82,7 @@ export interface PlanButtonInfo {
   variant: "primary" | "outline" | "ghost";
 }
 
-const fmt = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const fmt = formatDate;
 
 /** Spec §2.1: what the card for `planId` says and does for a member in `state`. */
 export function planButtonFor(state: PlanState, planId: string): PlanButtonInfo {
