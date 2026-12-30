@@ -69,6 +69,9 @@ const VOICE: Record<string, string> = {
   eliteplus: "Everything in Elite, plus a 1-on-1 with me every week, four a month. It's the most direct time with me that we offer.",
 };
 
+/** Where staffCopy() puts its note: above everything, the logo included. Empty in the email the person receives. */
+const STAFF_NOTE_SLOT = "<!--staff-note-->";
+
 export interface Rendered {
   subject: string;
   html: string;
@@ -232,6 +235,7 @@ export function renderEmail(l: Layout): Rendered {
 <title>${esc(l.subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:${C.page};">
+${STAFF_NOTE_SLOT}
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page};">${esc(l.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background-color:${C.page};">
 <tr><td align="center" style="padding:32px 12px;">
@@ -291,6 +295,29 @@ ${link}
   ].join("\n");
 
   return { subject: l.subject, html, text };
+}
+
+/**
+ * The copy staff get of an email a person was sent: a note on top saying what happened and who it was, then the
+ * email exactly as that person received it. `what` is the event ("New Basic sign-up"), `who` the person
+ * ("Jordan Lee <jordan@example.com>"), `extra` any further lines (their previous plan, how to answer).
+ */
+export function staffCopy(sent: Rendered, note: { subject: string; what: string; who: string; extra?: string[] }): Rendered {
+  const line = (text: string, style: string) => `<p style="margin:0 0 6px;font-family:${FONT};${style}">${esc(text)}</p>`;
+  const html =
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ff" style="background-color:#f4f2ff;border-bottom:3px solid ${C.violet};"><tr><td align="center" style="padding:20px 12px 16px;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td style="padding:0 4px;">` +
+    `<p style="margin:0 0 8px;font-family:${MONO};font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#5b34c9;">For the ${SITE} team</p>` +
+    line(note.what, "font-size:20px;line-height:26px;font-weight:700;color:#14122b;") +
+    line(note.who, "font-size:16px;line-height:22px;font-weight:600;color:#14122b;") +
+    (note.extra ?? []).map((t) => line(t, "font-size:15px;line-height:22px;color:#3a3852;")).join("") +
+    line("Below is the email they were sent.", "font-size:15px;line-height:22px;color:#3a3852;margin-top:10px;") +
+    `</td></tr></table></td></tr></table>`;
+  return {
+    subject: note.subject,
+    html: sent.html.replace(STAFF_NOTE_SLOT, html),
+    text: [note.what, note.who, ...(note.extra ?? []), "", "Below is the email they were sent.", `Subject: ${sent.subject}`, "----------------------------------------", "", sent.text].join("\n"),
+  };
 }
 
 const DISCORD = { label: "Join the community on Discord", url: DISCORD_URL };

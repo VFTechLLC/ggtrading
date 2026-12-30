@@ -3,7 +3,7 @@
 // be opened in a browser: `pnpm test` then open tests/email-previews/index.html.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EMAILS, esc, firstName } from "../supabase/functions/_shared/email.ts";
+import { EMAILS, esc, firstName, staffCopy } from "../supabase/functions/_shared/email.ts";
 
 const samples = {
   "contact-received": EMAILS.contactReceived({ name: "Jordan Lee", message: "Hi, I trade ES on a 5-minute chart.\nDoes Pro include the key open levels, or is that Elite only?\n\nThanks, Jordan" }),
@@ -13,6 +13,11 @@ const samples = {
   "welcome-elite-plus": EMAILS.welcomePaid({ name: "Jordan Lee", planId: "eliteplus" }),
   "welcome-custom-training": EMAILS.welcomePaid({ name: "", planId: "custom-training" }),
   purchase: EMAILS.purchase({ name: "Jordan Lee", itemName: "Example one-time product" }),
+};
+// What the team receives: a note on top, then the email exactly as the person got it.
+const staff = {
+  "staff-contact": staffCopy(samples["contact-received"], { subject: "New GG Trading contact message from Jordan Lee", what: "New contact form message", who: "Jordan Lee <jordan@example.com> (member)", extra: ["Reply to this email to answer them."] }),
+  "staff-elite-plus": staffCopy(samples["welcome-elite-plus"], { subject: "New paid GG Trading Elite Plus subscription", what: "New paid Elite Plus subscription", who: "Jordan Lee <jordan@example.com>" }),
 };
 
 describe("emails", () => {
@@ -49,13 +54,27 @@ describe("emails", () => {
     expect(firstName(null)).toBe("");
   });
 
+  it("gives staff a note on top of exactly what the person received", () => {
+    const sent = samples["welcome-elite-plus"];
+    const copy = staff["staff-elite-plus"];
+    expect(sent.html).toContain("<!--staff-note-->");
+    expect(sent.html).not.toContain("For the GG Trading team");
+    expect(copy.subject).toBe("New paid GG Trading Elite Plus subscription");
+    expect(copy.html.indexOf("New paid Elite Plus subscription")).toBeLessThan(copy.html.indexOf("gg-logo.png"));
+    expect(copy.html.replace(/<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ff".*?<\/table><\/td><\/tr><\/table>/s, "<!--staff-note-->")).toBe(sent.html);
+    expect(copy.text.endsWith(sent.text)).toBe(true);
+    expect(copy.text.startsWith("New paid Elite Plus subscription\nJordan Lee <jordan@example.com>\n")).toBe(true);
+    const typed = staffCopy(samples["contact-received"], { subject: "s", what: "New contact form message", who: `<b>x</b> <a@b.co>` });
+    expect(typed.html).toContain("&lt;b&gt;x&lt;/b&gt; &lt;a@b.co&gt;");
+  });
+
   it("writes previews", () => {
     const dir = new URL("./email-previews/", import.meta.url);
     mkdirSync(dir, { recursive: true });
     // The real emails load their images from ggtrading.io/email/; previews embed them so they work offline.
     const embed = (html: string) =>
       html.replace(/https:\/\/ggtrading\.io\/email\/([a-z-]+\.png)/g, (_, file) => `data:image/png;base64,${readFileSync(new URL(`../client/public/email/${file}`, import.meta.url)).toString("base64")}`);
-    for (const [name, mail] of Object.entries(samples)) {
+    for (const [name, mail] of Object.entries({ ...samples, ...staff })) {
       writeFileSync(new URL(`${name}.html`, dir), embed(mail.html));
       writeFileSync(new URL(`${name}.txt`, dir), `Subject: ${mail.subject}\n\n${mail.text}\n`);
     }

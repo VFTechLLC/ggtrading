@@ -3,7 +3,7 @@
 // Plans are validated against the catalog; no plan is named here.
 
 import { ADMIN_EMAIL, branded, json, sendEmails, serveMember, serviceClient, SITE_NAME } from "../_shared/common.ts";
-import { EMAILS } from "../_shared/email.ts";
+import { EMAILS, staffCopy } from "../_shared/email.ts";
 import { findPlan } from "../_shared/catalog.ts";
 import { liveSubscriptionFor, recordPlanEvent } from "../_shared/plans.ts";
 import { billingEnabledFor } from "../_shared/stripe.ts";
@@ -42,21 +42,21 @@ serveMember("membership", async ({ req, user, body }) => {
 
   const name = profile?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? "";
   const previous = findPlan(profile?.plan)?.name;
+  const sent = target.amount > 0 ? EMAILS.welcomePaid({ name, planId: target.id }) : EMAILS.welcomeFree({ name, planId: target.id });
   await sendEmails([
-    {
-      template: "user",
-      email: {
-        to: user.email!,
-        toName: name,
-        ...branded(target.amount > 0 ? EMAILS.welcomePaid({ name, planId: target.id }) : EMAILS.welcomeFree({ name, planId: target.id })),
-      },
-    },
+    { template: "user", email: { to: user.email!, toName: name, ...branded(sent) } },
     {
       template: "admin",
       email: {
         to: ADMIN_EMAIL,
-        subject: `New ${SITE_NAME} ${target.name} signup`,
-        message: `${name || "A new member"} <${user.email}> joined the ${target.name} plan` + (previous ? ` (was ${previous}).` : "."),
+        ...branded(
+          staffCopy(sent, {
+            subject: `New ${SITE_NAME} ${target.name} signup`,
+            what: `New ${target.name} sign-up`,
+            who: `${name || "A new member"} <${user.email}>`,
+            extra: previous ? [`Was on ${previous}.`] : [],
+          }),
+        ),
         replyTo: user.email,
       },
     },
