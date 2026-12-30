@@ -67,11 +67,13 @@ describe("hidden plans and agreements", () => {
   });
 });
 
-describe("edge function copy", () => {
-  it("matches shared/catalog.json byte for byte (run `pnpm sync:catalog`)", () => {
-    const canonical = readFileSync(new URL("./catalog.json", import.meta.url), "utf8");
-    const copy = readFileSync(new URL("../supabase/functions/_shared/catalog.json", import.meta.url), "utf8");
-    expect(copy).toBe(canonical);
+describe("edge function copies", () => {
+  it("match shared/catalog.json and shared/catalog.ts byte for byte (run `pnpm sync:catalog`)", () => {
+    for (const name of ["catalog.json", "catalog.ts"]) {
+      const canonical = readFileSync(new URL(`./${name}`, import.meta.url), "utf8");
+      const copy = readFileSync(new URL(`../supabase/functions/_shared/${name}`, import.meta.url), "utf8");
+      expect(copy, name).toBe(canonical);
+    }
     expect(CATALOG.version).toBeTruthy();
   });
 });
