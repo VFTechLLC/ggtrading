@@ -1,4 +1,4 @@
-// Shared by the contact and membership functions: CORS, the service-role client, and Resend email.
+// Shared by every function: CORS, the service-role client, the member-endpoint shell (serveMember) and Resend email.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://ggtrading.io,https://www.ggtrading.io,http://localhost:3000")
@@ -43,6 +43,43 @@ export async function requestUser(req: Request) {
   if (!token || token.startsWith("sb_")) return null; // the publishable key, not a user session
   const { data } = await serviceClient().auth.getUser(token);
   return data.user ?? null;
+}
+
+/** An error with the HTTP status and the message the member should see. */
+export class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export type Member = NonNullable<Awaited<ReturnType<typeof requestUser>>>;
+
+/**
+ * The shell every signed-in member endpoint shares: CORS preflight, POST only, the signed-in member (401 without
+ * one), the JSON body ({} when there is none), and one error mapping: an HttpError becomes its status and message,
+ * anything else is logged under `name` and answered with a plain 500.
+ */
+export function serveMember(name: string, handle: (r: { req: Request; user: Member; body: Record<string, unknown> }) => Promise<Response>) {
+  Deno.serve(async (req) => {
+    if (req.method === "OPTIONS") return preflight(req);
+    if (req.method !== "POST") return json(req, 405, { error: "Use POST" });
+    try {
+      const user = await requestUser(req);
+      if (!user) return json(req, 401, { error: "Please sign in first." });
+      let body: Record<string, unknown> = {};
+      try {
+        const parsed = await req.json();
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed;
+      } catch {
+        // no body, or not JSON: handlers see {}
+      }
+      return await handle({ req, user, body });
+    } catch (err) {
+      if (err instanceof HttpError) return json(req, err.status, { error: err.message });
+      console.error(`${name} failed:`, err);
+      return json(req, 500, { error: "Something went wrong. Please try again." });
+    }
+  });
 }
 
 export interface Email {
