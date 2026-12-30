@@ -10,6 +10,7 @@ import Account from "./pages/Account";
 import Agreement from "./pages/Agreement";
 import Home from "./pages/Home";
 import Join from "./pages/Join";
+import StaffEmails from "./pages/StaffEmails";
 import Streams from "./pages/Streams";
 import Terms from "./pages/Terms";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path={"/account"} component={Account} />
       <Route path={"/terms"} component={Terms} />
       <Route path={"/join/:plan"} component={Join} />
+      <Route path={"/staff/emails"} component={StaffEmails} />
       <Route path={"/agreements/:id"} component={Agreement} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />

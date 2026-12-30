@@ -10,7 +10,7 @@ import type { PortalData } from "@/portal/config/types";
 import { db, resetDb, users } from "./fakeSupabase";
 import { advanceTo, completeCheckout, resetStripe, stripeFetch, stripeState } from "./fakeStripe";
 
-export { db, stripeState, completeCheckout };
+export { db, stripeState, completeCheckout, users };
 export const DAY = 24 * 3600;
 export const START = Math.floor(Date.UTC(2027, 0, 4, 17, 0, 0) / 1000);
 const LIVE = ["active", "trialing", "past_due", "unpaid", "incomplete"];
@@ -41,6 +41,7 @@ export async function boot() {
     ["billing-portal", () => import("../../supabase/functions/billing-portal/index.ts")],
     ["membership", () => import("../../supabase/functions/membership/index.ts")],
     ["stripe-webhook", () => import("../../supabase/functions/stripe-webhook/index.ts")],
+    ["email-test", () => import("../../supabase/functions/email-test/index.ts")],
   ];
   for (const [name, imp] of load) {
     capturing = name;

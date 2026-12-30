@@ -4,6 +4,7 @@
 
 import { ADMIN_EMAIL, branded, json, sendEmails, serveMember, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { EMAILS, staffCopy } from "../_shared/email.ts";
+import { memberFields } from "../_shared/member.ts";
 import { findPlan } from "../_shared/catalog.ts";
 import { liveSubscriptionFor, recordPlanEvent } from "../_shared/plans.ts";
 import { billingEnabledFor } from "../_shared/stripe.ts";
@@ -53,8 +54,7 @@ serveMember("membership", async ({ req, user, body }) => {
           staffCopy(sent, {
             subject: `New ${SITE_NAME} ${target.name} signup`,
             what: `New ${target.name} sign-up`,
-            who: `${name || "A new member"} <${user.email}>`,
-            extra: previous ? [`Was on ${previous}.`] : [],
+            sections: [{ title: "Member", fields: [...(await memberFields(user.id).catch(() => [])), ...(previous ? [["Previous plan", previous] as [string, string]] : [])] }],
           }),
         ),
         replyTo: user.email,
