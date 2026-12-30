@@ -1,43 +1,25 @@
-/* GG Trading — Terms of Service (placeholder)
-   Placeholder until the real agreement is written; the signup checkbox links here. */
+/* GG Trading — Terms of Service (/terms). The text and its version are in client/src/lib/terms.ts. This page is
+   the copy to read, save or print. Members agree where they create an account, on a plan's private page and in
+   the upgrade dialog (TermsCheck): a tick box and their typed full legal name. */
 
 import LegalPage, { legalHeading } from "@/components/LegalPage";
-import { TERMS_VERSION } from "@/lib/terms";
-
-const sections = [
-  {
-    title: "Placeholder",
-    body: "These Terms are a placeholder while the full agreement is prepared. The final Terms will replace this page, and members will be asked to accept them.",
-  },
-  {
-    title: "Membership and billing",
-    body: "Paid plans renew every month until you cancel. Prices are shown on the pricing section and at checkout, and sales tax is added where it applies.",
-  },
-  {
-    title: "No refunds",
-    body: "All sales are final. Subscription payments and single-item purchases are not refunded, in full or in part.",
-  },
-  {
-    title: "Cancelling",
-    body: "You can cancel any time from your account page. Your plan stays active until the end of the period you've paid for, and you won't be charged again.",
-  },
-  {
-    title: "Not financial advice",
-    body: "GG Trading provides education and trade ideas, not financial advice. Futures and options trading involves substantial risk of loss and is not suitable for all investors. Past performance is not indicative of future results.",
-  },
-];
+import { TERMS_SECTIONS, TERMS_SIGNATURE_STATEMENT, TERMS_VERSION } from "@/lib/terms";
+import AgreementText from "@/portal/components/AgreementText";
 
 export default function Terms() {
   return (
     <LegalPage title="Terms of Service" version={TERMS_VERSION}>
-      <div className="flex flex-col gap-8">
-        {sections.map((s) => (
-          <section key={s.title}>
-            <h2 className="text-lg font-semibold mb-2" style={legalHeading}>{s.title}</h2>
-            <p className="text-white/65 leading-relaxed">{s.body}</p>
-          </section>
-        ))}
-      </div>
+      <AgreementText sections={TERMS_SECTIONS} headingStyle={legalHeading} />
+      <section className="mt-8 rounded-md border border-white/25 bg-white/5 p-4">
+        <h2 className="mb-2 text-base font-semibold text-white sm:text-lg" style={legalHeading}>
+          HOW YOU AGREE AND SIGN
+        </h2>
+        <p className="font-bold leading-relaxed text-white">{TERMS_SIGNATURE_STATEMENT}</p>
+        <p className="mt-3 text-sm text-white/70">
+          You do this when you create your account, and again when you subscribe on a plan's page or upgrade. Your name, the version above and the
+          date and time are saved with your account.
+        </p>
+      </section>
     </LegalPage>
   );
 }

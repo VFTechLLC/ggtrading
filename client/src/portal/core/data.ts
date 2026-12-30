@@ -39,8 +39,15 @@ export function supabasePortalData(
       await supabase.from("profiles").update({ full_name: name }).eq("id", userId);
     },
 
-    async saveTerms(userId, version) {
-      await supabase.from("profiles").update({ terms_version: version, terms_accepted_at: new Date().toISOString() }).eq("id", userId);
+    async saveTerms(userId, version, signedName) {
+      const accepted = { terms_version: version, terms_accepted_at: new Date().toISOString() };
+      if (signedName) {
+        // Needs the terms_signed_name column and grant (migration 20261230000000). Until that is run this write is
+        // refused, and the version and time are still saved by the write below.
+        const { error } = await supabase.from("profiles").update({ ...accepted, terms_signed_name: signedName }).eq("id", userId);
+        if (!error) return;
+      }
+      await supabase.from("profiles").update(accepted).eq("id", userId);
     },
 
     async liveSubscriptions(userId) {
@@ -102,11 +109,11 @@ export function supabasePortalData(
         const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: captcha } });
         if (error) throw new PortalError(error.message, error.status ?? 400, { code: error.code });
       },
-      async signUp({ email, password, captcha, termsVersion, pendingPlan, redirectTo }) {
+      async signUp({ email, password, captcha, termsVersion, termsSignedName, pendingPlan, redirectTo }) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: redirectTo, captchaToken: captcha, data: { terms_version: termsVersion, ...(pendingPlan ? { pending_plan: pendingPlan } : {}) } },
+          options: { emailRedirectTo: redirectTo, captchaToken: captcha, data: { terms_version: termsVersion, ...(termsSignedName ? { terms_signed_name: termsSignedName } : {}), ...(pendingPlan ? { pending_plan: pendingPlan } : {}) } },
         });
         if (error) throw new PortalError(error.message, error.status ?? 400, { code: error.code });
         // An email that already has an account: Supabase answers "ok" but sends nothing (so outsiders can't probe

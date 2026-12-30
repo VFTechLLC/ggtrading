@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { makeIntentStore } from "../core/intent";
 import { usePortal, type AuthDialogOptions } from "../PortalProvider";
-import TermsCheck from "./TermsCheck";
+import TermsCheck, { termsProblem, termsSignedName } from "./TermsCheck";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -48,6 +48,7 @@ export default function PortalAuthDialog({
   const [busy, setBusy] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [signName, setSignName] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<{ message: string; unconfirmed?: string } | null>(null);
@@ -75,14 +76,14 @@ export default function PortalAuthDialog({
     : `Log in to your ${site.shortName} account.`;
 
   const needTerms = () => {
-    if (agreed) return false;
-    setError({ message: "Please agree to the Terms of Service first." });
-    return true;
+    const problem = termsProblem(config, agreed, signName);
+    if (problem) setError({ message: problem });
+    return !!problem;
   };
 
   async function google() {
     if (signup && needTerms()) return;
-    if (signup) makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version);
+    if (signup) makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version, termsSignedName(config, signName));
     setBusy(true);
     setError(null);
     try {
@@ -102,8 +103,8 @@ export default function PortalAuthDialog({
     setBusy(true);
     try {
       if (mode === "signup") {
-        makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version);
-        const res = await config.data.auth.signUp({ email, password, captcha, termsVersion: config.terms.version, pendingPlan: options.plan, redirectTo });
+        makeIntentStore(site.storagePrefix).rememberTerms(config.terms.version, termsSignedName(config, signName));
+        const res = await config.data.auth.signUp({ email, password, captcha, termsVersion: config.terms.version, termsSignedName: termsSignedName(config, signName), pendingPlan: options.plan, redirectTo });
         if (res.emailExists) {
           setTab("login");
           toast.info("This email already has an account. Log in instead, or use Continue with Google if you signed up that way.");
@@ -211,7 +212,7 @@ export default function PortalAuthDialog({
               </TabsList>
 
               <TabsContent value="signup" className="pt-4 flex flex-col gap-4">
-                <TermsCheck id="agree-terms" checked={agreed} onChange={setAgreed}>, including that all sales are final. Needed to create an account.</TermsCheck>
+                <TermsCheck id="agree-terms" checked={agreed} onChange={setAgreed} name={signName} onName={setSignName} note="Needed to create an account." />
                 {authOpts.google && (
                   <>
                     <Button onClick={() => void google()} disabled={busy} className={skin.googleButton}>

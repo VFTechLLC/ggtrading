@@ -243,3 +243,24 @@ export async function recordAgreements(userId: string, plan: Plan, agreements: A
 
 /** "id@version,id@version" for Stripe metadata, so the subscription itself says which waiver was accepted. */
 export const agreementsLabel = (agreements: Agreement[]) => agreements.map((a) => `${a.id}@${a.version}`).join(",");
+
+/**
+ * Saves a member's acceptance of the Terms of Service on their profile: version, time and, when the Terms are
+ * signed with a typed name, that name. Used when a member agrees again for a new plan. Never throws: the plan
+ * change it follows has already happened. The name needs profiles.terms_signed_name (migration 20261230000000);
+ * without that column the version and time are still saved.
+ */
+export async function saveTermsAcceptance(userId: string, version: string, rawSignedName: unknown) {
+  try {
+    const accepted = { terms_version: version, terms_accepted_at: new Date().toISOString() };
+    const signedName = cleanSignedName(rawSignedName);
+    const db = serviceClient();
+    if (signedName) {
+      const { error } = await db.from("profiles").update({ ...accepted, terms_signed_name: signedName }).eq("id", userId);
+      if (!error) return;
+    }
+    await db.from("profiles").update(accepted).eq("id", userId);
+  } catch (err) {
+    console.error("saveTermsAcceptance", err);
+  }
+}

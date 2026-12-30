@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { formatDate, planName, stepDownFrom } from "../core/planState";
 import { usePortal } from "../PortalProvider";
-import TermsCheck from "./TermsCheck";
+import TermsCheck, { termsProblem, termsSignedName } from "./TermsCheck";
 import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "./AgreementChecks";
 
 const fmtDate = formatDate;
@@ -54,6 +54,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [signName, setSignName] = useState("");
   const [signed, setSigned] = useState<AgreementsSigned>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,13 +72,14 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
 
   async function confirm() {
     if (!preview) return;
-    if (!agreed) return setError("Please agree to the Terms of Service for the new plan first.");
+    const problem = termsProblem(config, agreed, signName);
+    if (problem) return setError(problem);
     const missing = missingAgreement(planId, signed);
     if (missing) return setError(agreementPrompt(missing));
     setBusy(true);
     setError("");
     try {
-      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, expectedChargeCents: preview.charge_today_cents, agreements: acceptedAgreements(planId), agreementSignatures: acceptedSignatures(planId, signed) });
+      await config.data.call("changePlan", { mode: "confirm", id: planId, termsVersion: config.terms.version, termsSignedName: termsSignedName(config, signName), expectedChargeCents: preview.charge_today_cents, agreements: acceptedAgreements(planId), agreementSignatures: acceptedSignatures(planId, signed) });
       await portal.refresh();
       toast.success(`You're on ${target?.name ?? preview.to_name}.`);
       onClose();
@@ -128,7 +130,7 @@ function UpgradeDialog({ planId, onClose }: { planId: string; onClose: () => voi
             <p className="mt-3">
               Next charge: <strong>{formatAmount(preview.new_month_cents)}</strong> on {fmtDate(preview.next_charge_at)}, then {formatAmount(preview.new_month_cents)} each month.
             </p>
-            <TermsCheck id="upgrade-terms" checked={agreed} onChange={setAgreed} className="mt-4"> for {preview.to_name}.</TermsCheck>
+            <TermsCheck id="upgrade-terms" checked={agreed} onChange={setAgreed} name={signName} onName={setSignName} scope={` for ${preview.to_name}`} className="mt-4" />
             <AgreementChecks planId={planId} idPrefix="upgrade" value={signed} onChange={setSigned} className="mt-3" />
           </div>
         )}

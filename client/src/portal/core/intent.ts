@@ -16,13 +16,17 @@ export interface IntentStore {
   take(): PortalIntent | null;
   terms(): string | null;
   takeTerms(): string | null;
-  /** Called by the dialog when the Terms box is ticked, so it survives Google's redirect. */
-  rememberTerms(version: string): void;
+  /** Called by the dialog when the Terms box is ticked, so it survives Google's redirect. `signedName` is the
+      typed signature, when the Terms are signed with one. */
+  rememberTerms(version: string, signedName?: string): void;
+  /** The typed signature remembered with the Terms; read and cleared in one step. */
+  takeTermsName(): string | null;
 }
 
 export function makeIntentStore(prefix: string): IntentStore {
   const key = `${prefix}auth`;
   const termsKey = `${prefix}pending-terms`;
+  const termsNameKey = `${prefix}pending-terms-name`;
   const read = (): PortalIntent | null => {
     try {
       const raw = localStorage.getItem(key);
@@ -68,11 +72,22 @@ export function makeIntentStore(prefix: string): IntentStore {
       }
       return v;
     },
-    rememberTerms(version: string) {
+    rememberTerms(version: string, signedName?: string) {
       try {
         localStorage.setItem(termsKey, version);
+        if (signedName) localStorage.setItem(termsNameKey, signedName);
+        else localStorage.removeItem(termsNameKey);
       } catch {
         // ignore
+      }
+    },
+    takeTermsName() {
+      try {
+        const v = localStorage.getItem(termsNameKey);
+        localStorage.removeItem(termsNameKey);
+        return v;
+      } catch {
+        return null;
       }
     },
   };

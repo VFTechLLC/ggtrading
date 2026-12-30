@@ -72,7 +72,8 @@ export interface PortalData {
   getSession(): Promise<PortalSession | null>;
   onAuthChange(cb: (event: AuthEvent, session: PortalSession | null) => void): () => void;
   profile(userId: string): Promise<Profile | null>;
-  saveTerms(userId: string, version: string): Promise<void>;
+  /** Saves the accepted Terms version and time, and the typed name when the Terms are signed with one. */
+  saveTerms(userId: string, version: string, signedName?: string): Promise<void>;
   /** Changes the member's display name (what the account page and menu show). */
   updateName(userId: string, name: string): Promise<void>;
   liveSubscriptions(userId: string): Promise<Subscription[]>;
@@ -90,7 +91,7 @@ export interface PortalData {
   };
   auth: {
     signIn(p: { email: string; password: string; captcha?: string }): Promise<void>;
-    signUp(p: { email: string; password: string; captcha?: string; termsVersion: string; pendingPlan?: string; redirectTo: string }): Promise<{ needsConfirmation: boolean; emailExists: boolean }>;
+    signUp(p: { email: string; password: string; captcha?: string; termsVersion: string; termsSignedName?: string; pendingPlan?: string; redirectTo: string }): Promise<{ needsConfirmation: boolean; emailExists: boolean }>;
     signInWithGoogle(redirectTo: string): Promise<void>;
     resetPassword(p: { email: string; redirectTo: string; captcha?: string }): Promise<void>;
     resendConfirmation(email: string): Promise<void>;
@@ -169,7 +170,13 @@ export interface PortalConfig {
     /** Spam check; render it with `captcha`. */
     turnstile: boolean;
   };
-  terms: { version: string };
+  terms: {
+    version: string;
+    /** Ends "I agree to the Terms of Service, …" on every Terms tick box. Default: "including that all sales are final". */
+    including?: string;
+    /** "typed-name": a "Full legal name" field under every Terms tick box; the name is saved as the signature. */
+    signature?: "typed-name";
+  };
   skin: PortalSkin;
   /** The spam-check widget (Cloudflare Turnstile for GG Trading). */
   Captcha?: ComponentType<{ onToken: (token: string) => void; resetKey?: number }>;

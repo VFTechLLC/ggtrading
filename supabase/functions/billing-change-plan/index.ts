@@ -1,4 +1,4 @@
-// POST {mode: "preview" | "confirm" | "schedule", id, expectedChargeCents?, termsVersion?, agreements?}
+// POST {mode: "preview" | "confirm" | "schedule", id, expectedChargeCents?, termsVersion?, termsSignedName?, agreements?}
 // agreements is {agreementId: version} when the target plan needs an extra agreement (a waiver); confirm and schedule
 // both check and save it. agreementSignatures is {agreementId: typed full name} for an agreement signed with a typed name.
 // Changing a paid member's plan. "Higher" means a larger `amount` in the catalog; ids are never compared.
@@ -15,7 +15,7 @@
 import { json, serveMember } from "../_shared/common.ts";
 import { CATALOG_VERSION, findPlan, formatAmount, rank } from "../_shared/catalog.ts";
 import { HttpError, saveSubscription, type StripeObject, stripe } from "../_shared/stripe.ts";
-import { agreementsLabel, liveSubscriptionFor, priceIdFor, recordAgreements, recordPlanEvent, releaseSchedule, requireAgreements, scheduleDowngrade } from "../_shared/plans.ts";
+import { agreementsLabel, liveSubscriptionFor, priceIdFor, recordAgreements, recordPlanEvent, releaseSchedule, requireAgreements, saveTermsAcceptance, scheduleDowngrade } from "../_shared/plans.ts";
 
 interface Preview {
   from_plan: string;
@@ -152,6 +152,7 @@ serveMember("billing-change-plan", async ({ req, user, body }) => {
     effectiveAt: p.effective_at,
     catalogVersion: CATALOG_VERSION,
   });
+  await saveTermsAcceptance(user.id, termsVersion, body.termsSignedName);
   return json(req, 200, {
     ok: true,
     from_plan: row.plan,

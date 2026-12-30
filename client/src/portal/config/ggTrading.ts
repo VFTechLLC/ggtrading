@@ -5,7 +5,7 @@
 import Turnstile from "@/components/Turnstile";
 import { AGREEMENT_TEXT, SIGNATURE_STATEMENT } from "@/lib/agreements";
 import { supabase } from "@/lib/supabase";
-import { TERMS_VERSION } from "@/lib/terms";
+import { TERMS_INCLUDING, TERMS_VERSION } from "@/lib/terms";
 import { supabasePortalData } from "../core/data";
 import type { PortalConfig } from "./types";
 
@@ -30,7 +30,7 @@ export const ggTradingPortal: PortalConfig = {
   },
   agreements: { text: AGREEMENT_TEXT, signatureStatement: SIGNATURE_STATEMENT },
   auth: { password: true, google: true, turnstile: true },
-  terms: { version: TERMS_VERSION },
+  terms: { version: TERMS_VERSION, including: TERMS_INCLUDING, signature: "typed-name" },
   skin: {
     dialog: "bg-[#0d0c1f] border-[#8b5cf6]/30 text-white",
     heading: { fontFamily: "'Space Grotesk', sans-serif" },

@@ -13,7 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "../components/AgreementChecks";
 import PlanButton from "../components/PlanButton";
-import TermsCheck from "../components/TermsCheck";
+import TermsCheck, { termsProblem, termsSignedName } from "../components/TermsCheck";
 import { makeIntentStore } from "../core/intent";
 import { planButtonFor, planName } from "../core/planState";
 import { usePortal } from "../PortalProvider";
@@ -46,6 +46,7 @@ export default function JoinPlanPage({
   const { site } = config;
   const target = findPlan(planId);
   const [terms, setTerms] = useState(false);
+  const [signName, setSignName] = useState("");
   const [signed, setSigned] = useState<AgreementsSigned>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,12 +60,13 @@ export default function JoinPlanPage({
 
   async function pay() {
     setError("");
-    if (!terms) return setError("Please agree to the Terms of Service first.");
+    const problem = termsProblem(config, terms, signName);
+    if (problem) return setError(problem);
     const missing = missingAgreement(target!.id, signed);
     if (missing) return setError(agreementPrompt(missing));
     setBusy(true);
     try {
-      if (user) await config.data.saveTerms(user.id, config.terms.version).catch(() => undefined);
+      if (user) await config.data.saveTerms(user.id, config.terms.version, termsSignedName(config, signName)).catch(() => undefined);
       await portal.startCheckout(target!.id, site.accountPath, acceptedAgreements(target!.id), acceptedSignatures(target!.id, signed));
     } finally {
       setBusy(false);
@@ -99,7 +101,7 @@ export default function JoinPlanPage({
   } else if (info.action === "checkout" || info.action === "finish-checkout") {
     footer = (
       <div className="flex flex-col gap-3">
-        <TermsCheck id="join-terms" checked={terms} onChange={setTerms}>, including that all sales are final.</TermsCheck>
+        <TermsCheck id="join-terms" checked={terms} onChange={setTerms} name={signName} onName={setSignName} />
         <AgreementChecks planId={target.id} idPrefix="join" value={signed} onChange={setSigned} />
         {error && <p role="alert" className="text-sm text-[oklch(0.72_0.2_22)]">{error}</p>}
         <Button className={`w-full mt-1 ${skin.primaryButton}`} disabled={busy} onClick={() => void pay()}>
