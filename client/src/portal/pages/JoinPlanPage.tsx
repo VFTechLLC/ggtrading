@@ -7,13 +7,13 @@
    Search engines are asked not to list it. It renders its own container only; the site adds header and footer. */
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { agreementsFor, findPlan, type Plan } from "@shared/catalog";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "../components/AgreementChecks";
 import PlanButton from "../components/PlanButton";
+import TermsCheck from "../components/TermsCheck";
 import { makeIntentStore } from "../core/intent";
 import { planButtonFor, planName } from "../core/planState";
 import { usePortal } from "../PortalProvider";
@@ -99,13 +99,7 @@ export default function JoinPlanPage({
   } else if (info.action === "checkout" || info.action === "finish-checkout") {
     footer = (
       <div className="flex flex-col gap-3">
-        <label htmlFor="join-terms" className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer text-white/75">
-          <Checkbox id="join-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} className="mt-0.5 border-white/30" />
-          <span>
-            I agree to the{" "}
-            <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>, including that all sales are final.
-          </span>
-        </label>
+        <TermsCheck id="join-terms" checked={terms} onChange={setTerms}>, including that all sales are final.</TermsCheck>
         <AgreementChecks planId={target.id} idPrefix="join" value={signed} onChange={setSigned} />
         {error && <p role="alert" className="text-sm text-[oklch(0.72_0.2_22)]">{error}</p>}
         <Button className={`w-full mt-1 ${skin.primaryButton}`} disabled={busy} onClick={() => void pay()}>

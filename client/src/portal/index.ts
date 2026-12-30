@@ -15,6 +15,7 @@ export { default as PortalAuthDialog } from "./components/PortalAuthDialog";
 export { default as PlanButton } from "./components/PlanButton";
 export { default as PlanDialogs } from "./components/PlanDialogs";
 export { default as AccountMenu } from "./components/AccountMenu";
+export { default as TermsCheck } from "./components/TermsCheck";
 export { default as AgreementChecks } from "./components/AgreementChecks";
 export { default as AccountPage } from "./pages/AccountPage";
 export { default as JoinPlanPage } from "./pages/JoinPlanPage";

@@ -193,7 +193,7 @@ export default function PricingCard({ plan, isCurrent = false, footer }: { plan:
         </span>
         {plan.amount > 0 && (
           <span className="text-base text-white/60" style={body}>
-            /{plan.interval === "year" ? "year" : "month"}
+            /{plan.interval}
           </span>
         )}
       </div>

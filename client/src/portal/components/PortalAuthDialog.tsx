@@ -2,17 +2,17 @@
    Creating an account needs the Terms box; closing keeps the picked plan (the provider holds the intent). */
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { findPlan, formatAmount } from "@shared/catalog";
+import { findPlan, priceLabel } from "@shared/catalog";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PortalError } from "../config/types";
 import { makeIntentStore } from "../core/intent";
 import { usePortal, type AuthDialogOptions } from "../PortalProvider";
+import TermsCheck from "./TermsCheck";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -70,7 +70,7 @@ export default function PortalAuthDialog({
   const title = signup ? (target ? `Join ${site.shortName} ${target.name}` : `Create your ${site.shortName} account`) : "Welcome back";
   const subtitle = signup
     ? paid
-      ? `Sign up to continue with ${target!.name} — ${formatAmount(target!.amount)}/${target!.interval === "year" ? "year" : "month"}.`
+      ? `Sign up to continue with ${target!.name} — ${priceLabel(target)}.`
       : "Free account. You can pick a plan now or later."
     : `Log in to your ${site.shortName} account.`;
 
@@ -211,14 +211,7 @@ export default function PortalAuthDialog({
               </TabsList>
 
               <TabsContent value="signup" className="pt-4 flex flex-col gap-4">
-                <label htmlFor="agree-terms" className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer text-white/75">
-                  <Checkbox id="agree-terms" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5 border-white/30" />
-                  <span>
-                    I agree to the{" "}
-                    <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>
-                    , including that all sales are final. Needed to create an account.
-                  </span>
-                </label>
+                <TermsCheck id="agree-terms" checked={agreed} onChange={setAgreed}>, including that all sales are final. Needed to create an account.</TermsCheck>
                 {authOpts.google && (
                   <>
                     <Button onClick={() => void google()} disabled={busy} className={skin.googleButton}>

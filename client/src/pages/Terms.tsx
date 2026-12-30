@@ -1,8 +1,7 @@
 /* GG Trading — Terms of Service (placeholder)
    Placeholder until the real agreement is written; the signup checkbox links here. */
 
-import Footer from "@/components/Footer";
-import Navbar from "@/components/Navbar";
+import LegalPage, { legalHeading } from "@/components/LegalPage";
 import { TERMS_VERSION } from "@/lib/terms";
 
 const sections = [
@@ -30,24 +29,15 @@ const sections = [
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[oklch(0.07_0.03_265)] text-white">
-      <Navbar />
-      <main className="container max-w-3xl py-14 sm:py-20">
-        <span className="text-xs font-mono tracking-widest uppercase text-[oklch(0.62_0.22_292)] mb-3 block">Legal</span>
-        <h1 className="text-3xl sm:text-4xl font-bold mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-          Terms of Service
-        </h1>
-        <p className="text-xs text-white/40 font-mono mb-10">Version {TERMS_VERSION}</p>
-        <div className="flex flex-col gap-8">
-          {sections.map((s) => (
-            <section key={s.title}>
-              <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{s.title}</h2>
-              <p className="text-white/65 leading-relaxed">{s.body}</p>
-            </section>
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </div>
+    <LegalPage title="Terms of Service" version={TERMS_VERSION}>
+      <div className="flex flex-col gap-8">
+        {sections.map((s) => (
+          <section key={s.title}>
+            <h2 className="text-lg font-semibold mb-2" style={legalHeading}>{s.title}</h2>
+            <p className="text-white/65 leading-relaxed">{s.body}</p>
+          </section>
+        ))}
+      </div>
+    </LegalPage>
   );
 }
