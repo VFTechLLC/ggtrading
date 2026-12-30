@@ -13,7 +13,7 @@
 // The GG Stripe account (created 2026-11) has Managed Payments on by default: Stripe picks the payment methods (set
 // them in the Stripe dashboard) and handles sales tax, and it needs API version 2025-03-31.basil or later.
 import { serviceClient, SITE_NAME } from "./common.ts";
-import { CATALOG, findPlan, planByLookupKey } from "./catalog.ts";
+import { CATALOG, defaultFreePlan, findPlan, planByLookupKey } from "./catalog.ts";
 
 const STRIPE_API = "https://api.stripe.com/v1/";
 const STRIPE_VERSION = "2025-03-31.basil";
@@ -111,6 +111,12 @@ export async function verifyWebhook(payload: string, header: string | null, secr
   }
 }
 
+/** A short stable fingerprint of a request's parameters, for idempotency keys that must change when the request does. */
+export async function shortHash(value: unknown) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value))));
+  return [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** The member's Stripe customer id: created once (idempotent on the member id) and kept in billing_customers. */
 export async function stripeCustomerFor(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }) {
   const db = serviceClient();
@@ -160,9 +166,14 @@ export async function saveSubscription(sub: StripeObject) {
     },
     { onConflict: "id" },
   ).then(throwOnError(`subscription ${sub.id}`));
-  // The plan on the profile follows the live subscription; an ended one drops the member back to Free.
+  // The plan on the profile follows the live subscription; an ended one drops the member back to the free plan,
+  // unless they have subscribed again since (a late event for the old subscription must not undo the new plan).
   const live = LIVE_STATUSES.includes(sub.status);
-  await db.from("profiles").update({ plan: live ? plan : "free", plan_selected_at: new Date().toISOString() }).eq("id", userId).then(throwOnError(`plan for ${userId}`));
+  if (!live) {
+    const { data: others } = await db.from("subscriptions").select("id").eq("user_id", userId).in("status", LIVE_STATUSES).neq("id", sub.id).limit(1);
+    if (others?.length) return userId;
+  }
+  await db.from("profiles").update({ plan: live ? plan : defaultFreePlan()?.id ?? null, plan_selected_at: new Date().toISOString() }).eq("id", userId).then(throwOnError(`plan for ${userId}`));
   return userId;
 }
 

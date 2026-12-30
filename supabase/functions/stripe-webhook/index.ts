@@ -4,9 +4,9 @@
 // Endpoint: https://gbiribpgeolhwfsduluy.supabase.co/functions/v1/stripe-webhook (verify_jwt off: Stripe has no JWT).
 
 import { ADMIN_EMAIL, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
-import { findItem, findPlan, planByLookupKey } from "../_shared/catalog.ts";
+import { defaultFreePlan, findItem, findPlan } from "../_shared/catalog.ts";
 import { LIVE_STATUSES, HttpError, saveInvoice, saveSubscription, type StripeObject, stripe, verifyWebhook } from "../_shared/stripe.ts";
-import { recordPlanEvent } from "../_shared/plans.ts";
+import { planOf as catalogPlanOf, recordPlanEvent } from "../_shared/plans.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
   if (!event?.id || !event.type) return json(req, 400, { error: "Invalid signature" });
 
   try {
+    // Stripe can deliver an event more than once. Each one is applied once (it is recorded below only after it
+    // succeeded, so a failed attempt is still retried); this also keeps the welcome email from going out twice.
+    const { data: done } = await serviceClient().from("stripe_events").select("id").eq("id", event.id).maybeSingle();
+    if (done) return json(req, 200, { received: true, duplicate: true });
     const obj: StripeObject = event.data?.object ?? {};
     if (event.type === "checkout.session.completed" && typeof obj.subscription === "string") {
       const userId = await handleSubscription(obj.subscription, event.type, event.id);
@@ -50,8 +54,6 @@ Deno.serve(async (req) => {
   }
 });
 
-const catalogPlanOf = (sub: StripeObject) => planByLookupKey(sub.items?.data?.[0]?.price?.lookup_key) ?? findPlan(sub.metadata?.plan);
-
 /** Re-reads a subscription from Stripe, saves it, and logs subscribed / upgraded / downgrade_completed. */
 async function handleSubscription(id: string, eventType: string, eventId: string): Promise<string | null> {
   const db = serviceClient();
@@ -60,6 +62,7 @@ async function handleSubscription(id: string, eventType: string, eventId: string
   const userId = await saveSubscription(sub);
   if (!userId) return null;
   const now = catalogPlanOf(sub)?.id ?? null;
+  await finishScheduledChange(sub, now);
   if (eventType === "customer.subscription.created") {
     await recordPlanEvent({ userId, subscriptionId: id, event: "subscribed", toPlan: now, source: "webhook", ref: eventId, amountCents: sub.items?.data?.[0]?.price?.unit_amount ?? null });
   } else if (before?.plan && now && before.plan !== now && LIVE_STATUSES.includes(sub.status)) {
@@ -74,11 +77,27 @@ async function handleSubscription(id: string, eventType: string, eventId: string
       ref: eventId,
       effectiveAt: new Date().toISOString(),
     });
-  } else if (eventType === "customer.subscription.deleted" && before?.plan && before.plan !== "free") {
+  } else if (eventType === "customer.subscription.deleted" && before?.plan && LIVE_STATUSES.includes(before.status as string)) {
     // The paid plan ended (cancelled at period end) or the subscription lapsed.
-    await recordPlanEvent({ userId, subscriptionId: id, event: "downgrade_completed", fromPlan: before.plan, toPlan: "free", source: "webhook", ref: eventId });
+    await recordPlanEvent({ userId, subscriptionId: id, event: "downgrade_completed", fromPlan: before.plan, toPlan: defaultFreePlan()?.id ?? null, source: "webhook", ref: eventId });
   }
   return userId;
+}
+
+/**
+ * A scheduled downgrade has happened once the subscription is on the plan it was scheduled for. The change is marked
+ * applied (so the account page stops showing it as pending) and the schedule, which Stripe would keep attached for
+ * one more billing period, is released: a subscription under a schedule refuses a plain cancel.
+ */
+async function finishScheduledChange(sub: StripeObject, planNow: string | null) {
+  if (!planNow) return;
+  const db = serviceClient();
+  const { data: change } = await db.from("subscription_changes").select("to_plan, stripe_schedule_id").eq("subscription_id", sub.id).eq("status", "pending").maybeSingle();
+  if (!change || change.to_plan !== planNow) return;
+  await db.from("subscription_changes").update({ status: "applied", updated_at: new Date().toISOString() }).eq("subscription_id", sub.id);
+  if (sub.schedule) {
+    await stripe("POST", `subscription_schedules/${sub.schedule}/release`).catch((err) => console.warn(`release ${sub.schedule} after its change failed:`, err instanceof Error ? err.message : err));
+  }
 }
 
 /** A subscription schedule changed: keep the pending change row in step and re-read its subscription. */

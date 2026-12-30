@@ -34,19 +34,25 @@ interface Preview {
 async function previewUpgrade(subId: string, customer: string, itemId: string, toPlan: string): Promise<Preview> {
   const target = findPlan(toPlan)!;
   const priceId = await priceIdFor(target);
+  // create_preview takes the change under subscription_details (the top-level subscription_items /
+  // subscription_billing_cycle_anchor names belonged to the removed "upcoming invoice" call and are refused).
   const inv = await stripe("POST", "invoices/create_preview", {
     customer,
     subscription: subId,
-    subscription_items: [{ id: itemId, price: priceId, quantity: 1 }],
-    proration_behavior: "always_invoice",
-    subscription_billing_cycle_anchor: "now",
+    subscription_details: {
+      items: [{ id: itemId, price: priceId, quantity: 1 }],
+      proration_behavior: "always_invoice",
+      billing_cycle_anchor: "now",
+    },
   });
   const lines: StripeObject[] = inv.lines?.data ?? [];
+  // From API 2025-03-31.basil the proration flag is under parent.subscription_item_details; older versions had it on the line.
+  const isProration = (l: StripeObject) => Boolean(l.parent?.subscription_item_details?.proration ?? l.proration);
   const credit = lines
-    .filter((l) => l.proration && (l.amount ?? 0) < 0)
+    .filter((l) => isProration(l) && (l.amount ?? 0) < 0)
     .reduce((sum, l) => sum + -(l.amount as number), 0);
   const tax = (inv.total_taxes ?? []).reduce((sum: number, t: StripeObject) => sum + (t.amount ?? 0), 0);
-  const nextLine = lines.find((l) => l.period?.end && (l.amount ?? 0) > 0 && !l.proration);
+  const nextLine = lines.find((l) => l.period?.end && (l.amount ?? 0) > 0 && !isProration(l));
   const nextEnd = nextLine?.period?.end ?? lines[0]?.period?.end;
   return {
     from_plan: "", // filled by the caller
@@ -135,7 +141,9 @@ Deno.serve(async (req) => {
         cancel_at_period_end: "false",
         // An empty value clears a waiver label left by an earlier plan.
         metadata: { plan: target.id, catalog_version: CATALOG_VERSION, agreements: agreementsLabel(accepted) },
-      }, `gg-up-${row.id}-${target.id}`);
+        // Guards a double submit only (10-second window). Stripe replays the first answer for a repeated key for a
+        // day, a declined card included, so a key without a time in it made every retry "declined" again.
+      }, `gg-up-${row.id}-${target.id}-${expected}-${Math.floor(Date.now() / 10000)}`);
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";
       if (code === "card_declined" || code === "invoice_payment_intent_requires_action" || code === "authentication_required" || code.includes("payment")) {

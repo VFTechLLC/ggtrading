@@ -9,7 +9,7 @@
 
 import { json, preflight, requestUser, serviceClient, siteOrigin } from "../_shared/common.ts";
 import { CATALOG_VERSION, findItem, findPlan, type Item, type Plan } from "../_shared/catalog.ts";
-import { billingEnabledFor, HttpError, stripe, stripeCustomerFor } from "../_shared/stripe.ts";
+import { billingEnabledFor, HttpError, shortHash, stripe, stripeCustomerFor } from "../_shared/stripe.ts";
 import { agreementsLabel, liveSubscriptionFor, recordAgreements, requireAgreements } from "../_shared/plans.ts";
 
 /** Adds ?key=value before any #hash: "/#pricing" -> "/?billing=success#pricing". */
@@ -98,15 +98,18 @@ Deno.serve(async (req) => {
       metadata,
       allow_promotion_codes: "false",
     };
+    // The key includes a fingerprint of the request: Stripe refuses a repeated key whose parameters differ, which is
+    // what happened when a member backed out of Checkout and started again from another page (another return address).
+    const fingerprint = await shortHash(common);
     const session = kind === "plan"
       ? await stripe("POST", "checkout/sessions", { ...common, mode: "subscription", subscription_data: { metadata } },
-          `gg-checkout-${user.id}-${target.id}-${hourKey()}`)
+          `gg-checkout-${user.id}-${target.id}-${hourKey()}-${fingerprint}`)
       : await stripe("POST", "checkout/sessions", {
           ...common,
           mode: "payment",
           // The invoice is the receipt and lands in the member's payment history through the webhook.
           invoice_creation: { enabled: "true", invoice_data: { metadata, description: (target as Item).description } },
-        }, `gg-checkout-${user.id}-item-${target.id}-${hourKey()}`);
+        }, `gg-checkout-${user.id}-item-${target.id}-${hourKey()}-${fingerprint}`);
     return json(req, 200, { enabled: true, url: session.url });
   } catch (err) {
     if (err instanceof HttpError) return json(req, err.status, { error: err.message });

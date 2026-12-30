@@ -4,9 +4,9 @@
 
 import { serviceClient } from "./common.ts";
 import { type Agreement, agreementsFor, findPlan, planByLookupKey, type Plan } from "./catalog.ts";
-import { HttpError, type StripeObject, stripe } from "./stripe.ts";
+import { HttpError, LIVE_STATUSES, saveSubscription, type StripeObject, stripe } from "./stripe.ts";
 
-export const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
+export { LIVE_STATUSES };
 
 export interface SubscriptionRow {
   id: string;
@@ -133,9 +133,15 @@ export async function scheduleDowngrade(
   source: "member" | "staff",
   reason?: string | null,
 ): Promise<string> {
-  const sub = await stripe("GET", `subscriptions/${row.id}`);
+  let sub = await stripe("GET", `subscriptions/${row.id}`);
   if (sub.schedule) await releaseSchedule(row.user_id, sub.schedule as string, "replace");
   const priceId = await priceIdFor(target);
+  // Picking a lower plan after cancelling means "switch, don't end": the cancellation is cleared first, otherwise
+  // the subscription would still end on the date the switch is meant to happen.
+  if (sub.cancel_at_period_end) {
+    sub = await stripe("POST", `subscriptions/${row.id}`, { cancel_at_period_end: "false" }, `gg-uncancel-${row.id}-${Date.now()}`);
+    await saveSubscription(sub);
+  }
   const schedule = await stripe("POST", "subscription_schedules", { from_subscription: row.id });
   const phase = schedule.phases?.[0];
   const endSeconds = (phase?.end_date as number | undefined) ?? sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
@@ -145,7 +151,8 @@ export async function scheduleDowngrade(
     end_behavior: "release",
     phases: [
       { items: [{ price: currentPrice, quantity: 1 }], start_date: phase?.start_date, end_date: endSeconds, proration_behavior: "none" },
-      { items: [{ price: priceId, quantity: 1 }], proration_behavior: "none" },
+      // One billing period on the new plan, then the schedule ends (end_behavior: release). Said outright, not left to a default.
+      { items: [{ price: priceId, quantity: 1 }], iterations: 1, proration_behavior: "none" },
     ],
     metadata: { gg_user_id: row.user_id, to_plan: target.id },
   });

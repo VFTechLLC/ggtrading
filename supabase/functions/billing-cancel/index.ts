@@ -7,7 +7,7 @@
 import { json, preflight, requestUser } from "../_shared/common.ts";
 import { findPlan, rank } from "../_shared/catalog.ts";
 import { HttpError, saveSubscription, stripe } from "../_shared/stripe.ts";
-import { cleanReason, ownedSubscription, recordPlanEvent, scheduleDowngrade } from "../_shared/plans.ts";
+import { cleanReason, ownedSubscription, recordPlanEvent, releaseSchedule, scheduleDowngrade } from "../_shared/plans.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -47,7 +47,13 @@ Deno.serve(async (req) => {
       return json(req, 200, { ok: true, effective_at: effectiveAt, to_plan: target.id });
     }
 
-    const sub = await stripe("POST", `subscriptions/${id}`, { cancel_at_period_end: "true" }, `gg-cancel-${id}`);
+    // A subscription under a schedule (a pending downgrade, or the month after one took effect) refuses
+    // cancel_at_period_end, so the schedule is dropped first: cancelling replaces the scheduled change.
+    const current = await stripe("GET", `subscriptions/${id}`);
+    if (current.schedule) await releaseSchedule(user.id, current.schedule as string, "cancel");
+    // The key carries the time: Stripe replays a repeated key for a day without doing anything, so a fixed key made
+    // cancel → keep → cancel again look cancelled here while Stripe kept billing.
+    const sub = await stripe("POST", `subscriptions/${id}`, { cancel_at_period_end: "true" }, `gg-cancel-${id}-${Date.now()}`);
     await saveSubscription(sub);
     const effectiveAt = row.current_period_end;
     await recordPlanEvent({

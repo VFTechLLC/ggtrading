@@ -5,6 +5,7 @@
 import { ADMIN_EMAIL, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { findPlan } from "../_shared/catalog.ts";
 import { liveSubscriptionFor, recordPlanEvent } from "../_shared/plans.ts";
+import { billingEnabledFor } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -21,6 +22,9 @@ Deno.serve(async (req) => {
   }
   const target = findPlan(planId);
   if (!target) return json(req, 400, { error: "Unknown plan." });
+  // Once online payment is on for this member, a paid plan comes only from Checkout and the webhook. Without this
+  // anyone signed in could save a paid plan on their profile (and get its welcome email) without paying.
+  if (target.amount > 0 && billingEnabledFor(user.email)) return json(req, 400, { error: `${target.name} needs payment. Choose it on the pricing page.` });
   // A paid member can't replace their subscription by picking Free; they cancel (or step down) first.
   const live = await liveSubscriptionFor(user.id);
   if (live && target.amount === 0) {

@@ -38,7 +38,8 @@ export async function loadPlanState(data: PortalData, userId: string | null, opt
         subscription: sub,
         renewsAt: sub.current_period_end,
         cancelAtPeriodEnd: sub.cancel_at_period_end,
-        change: change?.status === "pending" ? change : undefined,
+        // A change is pending only until the subscription is on the plan it was scheduled for.
+        change: change?.status === "pending" && change.to_plan !== sub.plan ? change : undefined,
       };
     }
     const saved = profile?.plan ?? null;

@@ -166,7 +166,7 @@ export default function AccountPage({ className = "container py-10 sm:py-16 max-
                   </Button>
                 ))}
                 <Button size="sm" variant="outline" className={skin.outlineButton} onClick={() => void portal.openBillingPortal(site.accountPath)}>Update payment method</Button>
-                {!state.cancelAtPeriodEnd && !state.change && (
+                {!state.cancelAtPeriodEnd && (
                   <Button size="sm" variant="ghost" className="text-white/60 hover:text-white" onClick={() => portal.openPlanDialog("cancel", stepDownFrom(state.plan)?.id ?? "")}>Cancel</Button>
                 )}
               </div>
