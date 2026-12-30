@@ -5,7 +5,8 @@
 
 import { ADMIN_EMAIL, branded, json, preflight, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { EMAILS, staffCopy } from "../_shared/email.ts";
-import { defaultFreePlan, findItem, findPlan } from "../_shared/catalog.ts";
+import { memberFields, staffDateTime } from "../_shared/member.ts";
+import { defaultFreePlan, findItem, findPlan, formatAmount } from "../_shared/catalog.ts";
 import { LIVE_STATUSES, HttpError, saveInvoice, saveSubscription, type StripeObject, stripe, verifyWebhook } from "../_shared/stripe.ts";
 import { planOf as catalogPlanOf, recordPlanEvent } from "../_shared/plans.ts";
 
@@ -165,13 +166,28 @@ async function handlePurchase(invoiceId: string, itemId: string | undefined, eve
         template: "admin",
         email: {
           to: ADMIN_EMAIL,
-          ...branded(staffCopy(sent, { subject: `${SITE_NAME} purchase: ${item.name}`, what: `New purchase: ${item.name}`, who: `${profile.full_name ?? "A member"} <${profile.email}>` })),
+          ...branded(
+            staffCopy(sent, {
+              subject: `${SITE_NAME} purchase: ${item.name}`,
+              what: `New purchase: ${item.name}`,
+              sections: [
+                { title: "Purchase", fields: [["Item", item.name], ["Amount", formatAmount(inv.total as number)], ["Paid", staffDateTime()]] },
+                { title: "Member", fields: await memberFields(inv.user_id as string).catch(() => []) },
+              ],
+            }),
+          ),
           replyTo: profile.email,
         },
       },
     ]);
   }
 }
+
+/** Plans whose welcome says Brandon will contact the member: the ones with a headline 1-on-1, or an agreement (Custom Training). */
+const needsContact = (planId: string | undefined) => {
+  const p = findPlan(planId);
+  return Boolean(p?.spotlight || p?.agreements?.length);
+};
 
 /** Welcome email to the new paying member, and a notice to VF Tech. Best-effort. */
 async function welcome(userId: string, plan: string | undefined) {
@@ -186,7 +202,14 @@ async function welcome(userId: string, plan: string | undefined) {
       template: "admin",
       email: {
         to: ADMIN_EMAIL,
-        ...branded(staffCopy(sent, { subject: `New paid ${SITE_NAME} ${planName} subscription`, what: `New paid ${planName} subscription`, who: `${name || "A member"} <${profile.email}>` })),
+        ...branded(
+          staffCopy(sent, {
+            subject: `New paid ${SITE_NAME} ${planName} subscription`,
+            what: `New paid ${planName} subscription`,
+            sections: [{ title: "Member", fields: await memberFields(userId).catch(() => []) }],
+            tip: needsContact(plan) ? `${planName} includes time with Brandon, and the email below tells them he will contact them directly.` : undefined,
+          }),
+        ),
         replyTo: profile.email,
       },
     },

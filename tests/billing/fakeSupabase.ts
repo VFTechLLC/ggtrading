@@ -100,6 +100,9 @@ class Query implements PromiseLike<{ data: unknown; error: { message: string } |
 export function createClient() {
   return {
     from: (table: string) => new Query(table),
-    auth: { getUser: async (token: string) => ({ data: { user: users.get(token) ?? null } }) },
+    auth: {
+      getUser: async (token: string) => ({ data: { user: users.get(token) ?? null } }),
+      admin: { getUserById: async (id: string) => ({ data: { user: [...users.values()].find((u) => u.id === id) ?? null }, error: null }) },
+    },
   };
 }

@@ -16,8 +16,21 @@ const samples = {
 };
 // What the team receives: a note on top, then the email exactly as the person got it.
 const staff = {
-  "staff-contact": staffCopy(samples["contact-received"], { subject: "New GG Trading contact message from Jordan Lee", what: "New contact form message", who: "Jordan Lee <jordan@example.com> (member)", extra: ["Reply to this email to answer them."] }),
-  "staff-elite-plus": staffCopy(samples["welcome-elite-plus"], { subject: "New paid GG Trading Elite Plus subscription", what: "New paid Elite Plus subscription", who: "Jordan Lee <jordan@example.com>" }),
+  "staff-contact": staffCopy(samples["contact-received"], {
+    subject: "New GG Trading contact message from Jordan Lee",
+    what: "New contact form message",
+    sections: [
+      { title: "Form", fields: [["Name", "Jordan Lee"], ["Email", "jordan@example.com"], ["Message", "Hi, I trade ES on a 5-minute chart.\nDoes Pro include the key open levels, or is that Elite only?\n\nThanks, Jordan"], ["Sent", "Dec 29, 2026, 10:49 PM PT"]] },
+      { title: "Member (signed in when they wrote)", fields: [["Name", "Jordan Lee"], ["Email", "jordan@example.com"], ["Sign-in", "Google"], ["Subscription", "Pro ($79/month)"], ["Account status", "Paid and active"], ["Renews", "Jan 28, 2027"], ["Last payment", "$86.19 on Dec 28, 2026 (paid)"], ["Payment method", "Visa •••• 1234"], ["Member since", "Dec 2, 2026 (27 days)"]] },
+    ],
+    tip: "Reply to this email to answer Jordan Lee.",
+  }),
+  "staff-elite-plus": staffCopy(samples["welcome-elite-plus"], {
+    subject: "New paid GG Trading Elite Plus subscription",
+    what: "New paid Elite Plus subscription",
+    sections: [{ title: "Member", fields: [["Name", "Jordan Lee"], ["Email", "jordan@example.com"], ["Sign-in", "Email and password"], ["Subscription", "Elite Plus ($399/month)"], ["Account status", "Paid and active"], ["Renews", "Jan 29, 2027"], ["Last payment", "$435.31 on Dec 29, 2026 (paid)"], ["Payment method", "Mastercard •••• 1234"], ["Member since", "Dec 29, 2026 (today)"]] }, { title: "Empty sections are left out", fields: [] }],
+    tip: "Elite Plus includes time with Brandon, and the email below tells them he will contact them directly.",
+  }),
 };
 
 describe("emails", () => {
@@ -63,9 +76,14 @@ describe("emails", () => {
     expect(copy.html.indexOf("New paid Elite Plus subscription")).toBeLessThan(copy.html.indexOf("gg-logo.png"));
     expect(copy.html.replace(/<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ff".*?<\/table><\/td><\/tr><\/table>/s, "<!--staff-note-->")).toBe(sent.html);
     expect(copy.text.endsWith(sent.text)).toBe(true);
-    expect(copy.text.startsWith("New paid Elite Plus subscription\nJordan Lee <jordan@example.com>\n")).toBe(true);
-    const typed = staffCopy(samples["contact-received"], { subject: "s", what: "New contact form message", who: `<b>x</b> <a@b.co>` });
-    expect(typed.html).toContain("&lt;b&gt;x&lt;/b&gt; &lt;a@b.co&gt;");
+    expect(copy.text.startsWith("New paid Elite Plus subscription\n\nMEMBER\nName: Jordan Lee\nEmail: jordan@example.com\n")).toBe(true);
+    expect(copy.html).not.toContain("Empty sections are left out");
+    // Every form box is there with its label, exactly as typed, and typed text can't become HTML.
+    const form = staff["staff-contact"];
+    expect(form.text).toContain("FORM\nName: Jordan Lee\nEmail: jordan@example.com\nMessage: Hi, I trade ES on a 5-minute chart.");
+    const typed = staffCopy(samples["contact-received"], { subject: "s", what: "New contact form message", sections: [{ title: "Form", fields: [["Name", `<b>x</b>`], ["Email", "a@b.co"]] }] });
+    expect(typed.html).toContain("Name:</td>");
+    expect(typed.html).toContain("&lt;b&gt;x&lt;/b&gt;");
   });
 
   it("writes previews", () => {

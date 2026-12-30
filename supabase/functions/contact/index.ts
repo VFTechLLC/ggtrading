@@ -1,6 +1,7 @@
 // Contact form: saves the message, then emails the sender a confirmation and VFTech the message.
 import { ADMIN_EMAIL, branded, json, preflight, requestUser, sendEmails, serviceClient, SITE_NAME } from "../_shared/common.ts";
 import { EMAILS, staffCopy } from "../_shared/email.ts";
+import { memberFields, memberIdByEmail, staffDateTime } from "../_shared/member.ts";
 
 const MAX_PER_HOUR = 5;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,6 +71,8 @@ Deno.serve(async (req) => {
   // The sender gets the autoresponse; the team gets a copy of it (it quotes the message) with a note on top, and
   // replying to that copy answers the sender.
   const sent = EMAILS.contactReceived({ name, message });
+  // What we know about the sender: their account when signed in, otherwise the account that uses this address.
+  const known = await memberFields(user?.id ?? (await memberIdByEmail(email))).catch(() => []);
   const emailed = await sendEmails([
     { template: "user", email: { to: email, toName: name, ...branded(sent) } },
     {
@@ -80,8 +83,12 @@ Deno.serve(async (req) => {
           staffCopy(sent, {
             subject: `New ${SITE_NAME} contact message from ${name}`,
             what: "New contact form message",
-            who: `${name} <${email}>${user ? " (member)" : ""}`,
-            extra: ["Reply to this email to answer them."],
+            sections: [
+              // Each box of the form, exactly as it was filled in.
+              { title: "Form", fields: [["Name", name], ["Email", email], ["Message", message], ["Sent", staffDateTime()]] },
+              { title: user ? "Member (signed in when they wrote)" : "Member account with this email address", fields: known },
+            ],
+            tip: `Reply to this email to answer ${name}.` + (user || known.length ? "" : " No member account uses this email address."),
           }),
         ),
         replyTo: email,

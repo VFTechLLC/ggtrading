@@ -297,26 +297,58 @@ ${link}
   return { subject: l.subject, html, text };
 }
 
+/** A titled group of labelled lines in the staff section, e.g. "Form" with Name, Email, Message. */
+export interface StaffSection {
+  title: string;
+  fields: [label: string, value: string][];
+}
+
 /**
- * The copy staff get of an email a person was sent: a note on top saying what happened and who it was, then the
- * email exactly as that person received it. `what` is the event ("New Basic sign-up"), `who` the person
- * ("Jordan Lee <jordan@example.com>"), `extra` any further lines (their previous plan, how to answer).
+ * The copy staff get of an email a person was sent. On top, above the logo, is the administration section: what
+ * happened, then the vital details as labelled lines (each form box exactly as it was filled in, and what we know
+ * about the member). Under it is the email exactly as that person received it.
  */
-export function staffCopy(sent: Rendered, note: { subject: string; what: string; who: string; extra?: string[] }): Rendered {
-  const line = (text: string, style: string) => `<p style="margin:0 0 6px;font-family:${FONT};${style}">${esc(text)}</p>`;
+export function staffCopy(sent: Rendered, note: { subject: string; what: string; sections: StaffSection[]; tip?: string }): Rendered {
+  const ink = "#14122b";
+  const soft = "#55536e";
+  const sections = note.sections.filter((sec) => sec.fields.length);
   const html =
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ff" style="background-color:#f4f2ff;border-bottom:3px solid ${C.violet};"><tr><td align="center" style="padding:20px 12px 16px;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ff" style="background-color:#f4f2ff;border-bottom:3px solid ${C.violet};"><tr><td align="center" style="padding:20px 12px 18px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td style="padding:0 4px;">` +
     `<p style="margin:0 0 8px;font-family:${MONO};font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#5b34c9;">For the ${SITE} team</p>` +
-    line(note.what, "font-size:20px;line-height:26px;font-weight:700;color:#14122b;") +
-    line(note.who, "font-size:16px;line-height:22px;font-weight:600;color:#14122b;") +
-    (note.extra ?? []).map((t) => line(t, "font-size:15px;line-height:22px;color:#3a3852;")).join("") +
-    line("Below is the email they were sent.", "font-size:15px;line-height:22px;color:#3a3852;margin-top:10px;") +
+    `<p style="margin:0 0 14px;font-family:${FONT};font-size:20px;line-height:26px;font-weight:700;color:${ink};">${esc(note.what)}</p>` +
+    sections
+      .map(
+        (sec) =>
+          `<p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:${soft};">${esc(sec.title)}</p>` +
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="margin:0 0 14px;background-color:#ffffff;border:1px solid #dcd6f5;border-radius:8px;">` +
+          sec.fields
+            .map(
+              ([name, value], i) =>
+                `<tr><td valign="top" width="118" style="padding:9px 8px 9px 14px;font-family:${FONT};font-size:13px;line-height:20px;color:${soft};${i ? "border-top:1px solid #ece8fb;" : ""}">${esc(name)}:</td>` +
+                `<td valign="top" style="padding:9px 14px 9px 4px;font-family:${FONT};font-size:15px;line-height:20px;color:${ink};white-space:pre-wrap;word-break:break-word;${i ? "border-top:1px solid #ece8fb;" : ""}">${esc(value)}</td></tr>`,
+            )
+            .join("") +
+          `</table>`,
+      )
+      .join("") +
+    (note.tip ? `<p style="margin:0 0 6px;font-family:${FONT};font-size:14px;line-height:20px;color:${soft};">${esc(note.tip)}</p>` : "") +
+    `<p style="margin:0;font-family:${FONT};font-size:14px;line-height:20px;color:${soft};">Below is the email they were sent.</p>` +
     `</td></tr></table></td></tr></table>`;
   return {
     subject: note.subject,
     html: sent.html.replace(STAFF_NOTE_SLOT, html),
-    text: [note.what, note.who, ...(note.extra ?? []), "", "Below is the email they were sent.", `Subject: ${sent.subject}`, "----------------------------------------", "", sent.text].join("\n"),
+    text: [
+      note.what,
+      "",
+      ...sections.flatMap((sec) => [`${sec.title.toUpperCase()}`, ...sec.fields.map(([name, value]) => `${name}: ${value}`), ""]),
+      ...(note.tip ? [note.tip] : []),
+      "Below is the email they were sent.",
+      `Subject: ${sent.subject}`,
+      "----------------------------------------",
+      "",
+      sent.text,
+    ].join("\n"),
   };
 }
 

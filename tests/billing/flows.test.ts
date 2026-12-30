@@ -409,3 +409,47 @@ describe("Custom Training with Brandon (hidden plan with a signed waiver)", () =
     expect(db.agreement_acceptances).toHaveLength(2);
   });
 });
+
+describe("what staff emails say about a member", () => {
+  it("gives the member card: who, subscription, paid or not, renewal, last payment and its method, how long a member", async () => {
+    const { memberFields, memberIdByEmail, howLong } = await import("../../supabase/functions/_shared/member.ts");
+    const { m, sub } = await subscribe("eliteplus");
+    db.invoices[0].payment_method = "Visa •••• 4242"; // what saveInvoice stores once Stripe names the card
+    await goTo(START + 12 * DAY);
+    expect(Object.fromEntries(await memberFields(m.id))).toEqual({
+      Name: "Test Member",
+      Email: m.email,
+      Subscription: "Elite Plus ($399/month)",
+      "Account status": "Paid and active",
+      Renews: "Feb 3, 2027",
+      "Last payment": "$399 on Jan 4, 2027 (paid)",
+      "Payment method": "Visa •••• 4242",
+      "Member since": "Jan 4, 2027 (12 days)",
+    });
+    expect(await memberIdByEmail(m.email.toUpperCase())).toBe(m.id);
+    expect(await memberFields("no-such-user")).toEqual([]);
+    expect(await memberFields(null)).toEqual([]);
+
+    // A downgrade waiting, then a cancellation.
+    await call("billing-change-plan", m, { mode: "schedule", id: "pro" });
+    await deliver();
+    expect(Object.fromEntries(await memberFields(m.id))["Change waiting"]).toBe("Switches to Pro on Feb 3, 2027");
+    await call("billing-cancel", m, { subscription: sub });
+    await deliver();
+    const cancelling = Object.fromEntries(await memberFields(m.id));
+    expect(cancelling["Account status"]).toBe("Paid, and cancelling (ends Feb 3, 2027)");
+    expect(cancelling.Renews).toBeUndefined();
+
+    // Free, no plan, and a paid plan picked but never paid for.
+    const free = signUp();
+    expect(Object.fromEntries(await memberFields(free.id))).toMatchObject({ Subscription: "None", "Account status": "No plan chosen yet" });
+    Object.assign(db.profiles.find((p) => p.id === free.id)!, { plan: "free" });
+    expect(Object.fromEntries(await memberFields(free.id))).toMatchObject({ Subscription: "Basic (Free)", "Account status": "Free plan, nothing to pay" });
+    Object.assign(db.profiles.find((p) => p.id === free.id)!, { plan: "elite" });
+    expect(Object.fromEntries(await memberFields(free.id))["Account status"]).toBe("Not paid: chose Elite but has no active subscription");
+    Object.assign(db.subscriptions[0], { status: "past_due", cancel_at_period_end: false });
+    expect(Object.fromEntries(await memberFields(m.id))["Account status"]).toBe("Not paid: payment past due");
+
+    expect([howLong("2027-01-04T00:00:00Z", new Date("2027-01-04T09:00:00Z")), howLong("2027-01-03T00:00:00Z", new Date("2027-01-04T09:00:00Z")), howLong("2026-09-01T00:00:00Z", new Date("2027-01-04T00:00:00Z")), howLong("2024-06-01T00:00:00Z", new Date("2027-01-04T00:00:00Z"))]).toEqual(["today", "1 day", "4 months", "2 years"]);
+  });
+});
