@@ -31,3 +31,7 @@ verify_jwt = false
 # Called by pg_cron / staff with RECONCILE_TOKEN, not by browsers.
 [functions.billing-reconcile]
 verify_jwt = false
+
+# Staff tool: sends sample emails to the team addresses. Checks the signed-in staff member itself.
+[functions.email-test]
+verify_jwt = false

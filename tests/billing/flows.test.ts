@@ -2,7 +2,7 @@
 // Stripe doubles (tests/billing/harness.ts). Every flow a member can take from the pricing cards and the account
 // page is played here, including the $399 Elite Plus tier, with no network and no money.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { boot, button, call, completeCheckout, DAY, db, deliver, events, goTo, profilePlan, reset, signUp, START, stateOf, stripeErrors, stripeState, subscribe } from "./harness";
+import { boot, button, call, completeCheckout, DAY, db, deliver, events, goTo, profilePlan, reset, signUp, START, stateOf, stripeErrors, stripeState, subscribe, users } from "./harness";
 
 beforeAll(boot);
 beforeEach(reset);
@@ -451,5 +451,25 @@ describe("what staff emails say about a member", () => {
     expect(Object.fromEntries(await memberFields(m.id))["Account status"]).toBe("Not paid: payment past due");
 
     expect([howLong("2027-01-04T00:00:00Z", new Date("2027-01-04T09:00:00Z")), howLong("2027-01-03T00:00:00Z", new Date("2027-01-04T09:00:00Z")), howLong("2026-09-01T00:00:00Z", new Date("2027-01-04T00:00:00Z")), howLong("2024-06-01T00:00:00Z", new Date("2027-01-04T00:00:00Z"))]).toEqual(["today", "1 day", "4 months", "2 years"]);
+  });
+});
+
+describe("staff test emails", () => {
+  it("only confirmed staff addresses may send them", async () => {
+    const member = signUp();
+    expect((await call("email-test", member, {})).status).toBe(403);
+    expect((await call("email-test", null, {})).status).toBe(401);
+
+    const staff = signUp();
+    const record = users.get(staff.token)!;
+    Object.assign(record, { email: "someone@vftech.io" });
+    expect((await call("email-test", staff, {})).status, "an unconfirmed address is not enough").toBe(403);
+    Object.assign(record, { email_confirmed_at: "2027-01-01T00:00:00Z" });
+    // No mail key in the simulation, so it gets as far as sending and says the emails did not go out.
+    const res = await call("email-test", staff, {});
+    expect(res.status).toBe(502);
+    expect(res.body.error).toContain("RESEND_API_KEY");
+    Object.assign(record, { email: "someone@vftech.io.evil.example" });
+    expect((await call("email-test", staff, {})).status).toBe(403);
   });
 });
