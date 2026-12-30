@@ -9,7 +9,7 @@ const sub = (plan: string, extra: Partial<Subscription> = {}): Subscription => (
   plan,
   price_lookup_key: `gg_${plan}_monthly`,
   status: "active",
-  current_period_end: "2027-01-28T00:00:00.000Z",
+  current_period_end: "2027-01-28T12:00:00.000Z",
   cancel_at_period_end: false,
   ...extra,
 });
@@ -18,7 +18,7 @@ const active = (plan: string, extra: Partial<PlanState & { kind: "active" }> = {
   kind: "active",
   plan,
   subscription: sub(plan),
-  renewsAt: "2027-01-28T00:00:00.000Z",
+  renewsAt: "2027-01-28T12:00:00.000Z",
   cancelAtPeriodEnd: false,
   ...extra,
 });
@@ -57,7 +57,7 @@ describe("planButtonFor (spec §2.1)", () => {
   });
 
   it("scheduled downgrade: target card shows the date and Undo", () => {
-    const change = { subscription_id: "sub_test", from_plan: "elite", to_plan: "pro", effective_at: "2027-01-28T00:00:00.000Z", status: "pending" as const };
+    const change = { subscription_id: "sub_test", from_plan: "elite", to_plan: "pro", effective_at: "2027-01-28T12:00:00.000Z", status: "pending" as const };
     expect(planButtonFor(active("elite", { change }), "pro")).toMatchObject({ action: "undo" });
   });
 

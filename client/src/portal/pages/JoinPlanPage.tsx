@@ -7,14 +7,13 @@
    Search engines are asked not to list it. It renders its own container only; the site adds header and footer. */
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { agreementsFor, findPlan } from "@shared/catalog";
+import { agreementsFor, findPlan, type Plan } from "@shared/catalog";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import AgreementChecks, { acceptedAgreements, acceptedSignatures, agreementPrompt, missingAgreement, type AgreementsSigned } from "../components/AgreementChecks";
 import PlanButton from "../components/PlanButton";
-import PlanCard from "../components/PlanCard";
+import TermsCheck from "../components/TermsCheck";
 import { makeIntentStore } from "../core/intent";
 import { planButtonFor, planName } from "../core/planState";
 import { usePortal } from "../PortalProvider";
@@ -30,7 +29,18 @@ export function useNoIndex() {
   }, []);
 }
 
-export default function JoinPlanPage({ planId, notFound, className = "container py-10 sm:py-16 max-w-xl" }: { planId: string; notFound?: ReactNode; className?: string }) {
+export default function JoinPlanPage({
+  planId,
+  renderCard,
+  notFound,
+  className = "container py-10 sm:py-16 max-w-xl",
+}: {
+  planId: string;
+  /** The site's own plan card (the same one its pricing section draws), with this page's boxes and button as its footer. */
+  renderCard: (plan: Plan, footer: ReactNode) => ReactNode;
+  notFound?: ReactNode;
+  className?: string;
+}) {
   const portal = usePortal();
   const { config, skin, state, user } = portal;
   const { site } = config;
@@ -89,13 +99,7 @@ export default function JoinPlanPage({ planId, notFound, className = "container 
   } else if (info.action === "checkout" || info.action === "finish-checkout") {
     footer = (
       <div className="flex flex-col gap-3">
-        <label htmlFor="join-terms" className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer text-white/75">
-          <Checkbox id="join-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} className="mt-0.5 border-white/30" />
-          <span>
-            I agree to the{" "}
-            <a href={site.termsPath} target="_blank" rel="noopener" className={skin.link}>Terms of Service</a>, including that all sales are final.
-          </span>
-        </label>
+        <TermsCheck id="join-terms" checked={terms} onChange={setTerms}>, including that all sales are final.</TermsCheck>
         <AgreementChecks planId={target.id} idPrefix="join" value={signed} onChange={setSigned} />
         {error && <p role="alert" className="text-sm text-[oklch(0.72_0.2_22)]">{error}</p>}
         <Button className={`w-full mt-1 ${skin.primaryButton}`} disabled={busy} onClick={() => void pay()}>
@@ -131,7 +135,7 @@ export default function JoinPlanPage({ planId, notFound, className = "container 
       <p className={`text-xs font-mono tracking-widest uppercase mb-3 ${skin.muted}`}>Private invitation</p>
       <h1 className="text-3xl sm:text-4xl font-bold mb-2" style={skin.heading}>{target.name}</h1>
       <p className={`mb-8 ${skin.muted}`}>This plan isn't listed on the site. It's available only from this link.</p>
-      <PlanCard plan={target} footer={footer} />
+      {renderCard(target, footer)}
     </div>
   );
 }

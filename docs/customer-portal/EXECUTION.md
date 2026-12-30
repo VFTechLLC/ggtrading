@@ -77,7 +77,7 @@ These extend the spec; change any of them if you disagree.
 | `core/intent.ts` | The held plan across sign-up, Google redirect and email confirmation |
 | `PortalProvider.tsx` | Auth state, resume after sign-in, Checkout return, dialogs, `useAuth()` / `usePortal()` |
 | `components/PortalAuthDialog.tsx` | Sign-in / sign-up dialog with Terms, Google, Turnstile, check-email state |
-| `components/PlanCard.tsx`, `PlanButton.tsx` | Catalog-driven pricing card and its state-aware button |
+| `components/PlanButton.tsx` | The state-aware plan button (the card itself is the site's `client/src/components/PricingCard.tsx`) |
 | `components/PlanDialogs.tsx` | Upgrade (proration math), Downgrade, Cancel (keep / step down / continue, reasons) |
 | `components/AccountMenu.tsx` | Header avatar, plan chip and menu |
 | `pages/AccountPage.tsx` | `/account` for every state, plus billing history and account details |
