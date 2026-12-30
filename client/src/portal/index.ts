@@ -12,7 +12,6 @@ export { loadPlanState, planButtonFor, currentPlanId, planName, planPriceLabel, 
 export type { PlanState, PlanButtonInfo } from "./core/planState";
 export { makeIntentStore } from "./core/intent";
 export { default as PortalAuthDialog } from "./components/PortalAuthDialog";
-export { default as PlanCard } from "./components/PlanCard";
 export { default as PlanButton } from "./components/PlanButton";
 export { default as PlanDialogs } from "./components/PlanDialogs";
 export { default as AccountMenu } from "./components/AccountMenu";
